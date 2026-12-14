@@ -21,8 +21,8 @@ upstream, and what remains; it is not a research plan.
 - **MSA** transfer and cross-chain pairing by `key=<taxid>`.
 - **Nucleic acid and SMILES branches** covered.
 - **The packaged engine config** composes from an installed wheel (checked in CI).
-- **Optional Foundry integration** verified against the pinned checkout, not just
-  described.
+- **Optional Foundry integration** tested on CPU with a small stand-in network
+  through accumulation, validation, checkpoint restoration and resume.
 - **Declared chain kinds**, verified against `chain_type`, `is_polymer` and the CCD
   (`chain_kinds=`); a chain that holds more than one molecule is refused
   ([01](01_ADAPTER.md)).
@@ -123,9 +123,10 @@ condition and `explain_gradient_status(inputs)` says which half is missing;
 experimental checkpoint — that a structural objective moves soft sequence
 logits.
 
-**3. No objective.** `compute_loss` is deliberately unimplemented: ESMFold2
-ships no training loss, and picking one is a modelling decision that does not
-belong in a base class.
+**3. Caller-supplied objective.** Pass `loss(output, example)` as `loss=` or
+override `compute_loss`. The trainer expects one unbatched example per step
+(`batch_size=1, collate_fn=list`) and a finite scalar loss that reaches a model
+parameter on every backward pass. ESMFold2 ships no training loss.
 
 ## Not planned here
 

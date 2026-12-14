@@ -12,10 +12,8 @@ comes back with no ``grad_fn``. :meth:`ESMFold2Trainer.training_step` therefore
 checks the real condition against the assembled inputs on every step, not just
 the checkpoint flavour once at construction, and names which half is missing.
 
-*Objective.* :meth:`compute_loss` is intentionally unimplemented. ESMFold2 ships
-no training loss, and choosing one is a modelling decision rather than an
-integration detail; putting a default here would bury that choice in a base
-class where it would be inherited silently.
+*Objective.* Pass a callable as ``loss=`` or override ``compute_loss``.
+There is no default training objective.
 
 *Labels.* The default pipeline carries model **inputs** only. For a structural
 loss, ``build_esmfold2_pipeline(attach_labels=True)`` adds ``example["labels"]``:
@@ -27,6 +25,7 @@ zeros at inference.
 
 from __future__ import annotations
 
+from contextlib import nullcontext
 from typing import Any
 
 # ``ESMFold2Trainer`` is supplied by the module-level ``__getattr__`` (PEP 562)
@@ -39,6 +38,16 @@ __all__ = ["ESMFold2Trainer", "GradientsUnavailableError"]  # noqa: F822
 
 class GradientsUnavailableError(RuntimeError):
     """The loaded ESMFold2 cannot participate in autograd."""
+
+
+def _one_example(batch: Any) -> dict:
+    if isinstance(batch, (tuple, list)) and len(batch) == 1:
+        batch = batch[0]
+    if not isinstance(batch, dict):
+        raise TypeError(
+            "Expected one unbatched example (batch_size=1, collate_fn=list)"
+        )
+    return batch
 
 
 def _fabric_trainer_base() -> Any:
@@ -117,8 +126,9 @@ def make_trainer_class() -> Any:
             # without autograd and feeds the trunk a detached copy. Left
             # trainable, its parameters would sit in the optimizer, and in every
             # checkpoint's trainable set, for nothing.
+            wrapper.net.train(self.require_gradients)
             if wrapper.esmc is not None:
-                wrapper.esmc.requires_grad_(False)
+                wrapper.esmc.requires_grad_(False).eval()
 
             self.wrapper = wrapper
             self.initialize_or_update_trainer_state({"model": wrapper.net})
@@ -147,11 +157,17 @@ def make_trainer_class() -> Any:
         def training_step(
             self, batch: Any, batch_idx: int, is_accumulating: bool
         ) -> None:
-            example = batch[0] if not isinstance(batch, dict) else batch
+            import torch
+
+            example = _one_example(batch)
+            if not self.require_gradients:
+                raise GradientsUnavailableError(
+                    "require_gradients=False is evaluation only"
+                )
             model = self.state["model"]
             wrapper = getattr(self, "wrapper", None)
 
-            if self.require_gradients and wrapper is None:
+            if wrapper is None:
                 raise GradientsUnavailableError(
                     "construct_model() has not run, so the gradient contract "
                     "was never checked."
@@ -164,13 +180,43 @@ def make_trainer_class() -> Any:
             # gradients still will not if the step does not supply a soft
             # sequence. Catching it there yields a loss with no grad_fn and a
             # flat curve; catching it here names the reason.
-            if self.require_gradients and not wrapper.will_produce_gradients(inputs):
+            if not wrapper.will_produce_gradients(inputs):
                 raise GradientsUnavailableError(wrapper.explain_gradient_status(inputs))
 
-            output = model(**inputs)
-            loss = self.compute_loss(output, example)
+            # Foundry switches the entire network back to train after validation.
+            if wrapper.esmc is not None:
+                wrapper.esmc.eval()
+            sync = (
+                self.fabric.no_backward_sync(model)
+                if is_accumulating
+                else nullcontext()
+            )
+            with sync:
+                output = model(**inputs)
+                loss = self.compute_loss(output, example)
+                if (
+                    not isinstance(loss, torch.Tensor)
+                    or not loss.is_floating_point()
+                    or loss.ndim
+                    or not loss.isfinite()
+                ):
+                    raise ValueError("Expected a finite scalar loss tensor")
+                if not loss.requires_grad or loss.grad_fn is None:
+                    raise GradientsUnavailableError("Loss has no gradient path")
+                # Existing .grad values can belong to an earlier microbatch.
+                params = tuple(p for p in model.parameters() if p.requires_grad)
+                if not params:
+                    raise GradientsUnavailableError("Model has no trainable parameters")
+                reached = []
+                with torch.autograd.graph.register_multi_grad_hook(
+                    params, lambda _: reached.append(True), mode="any"
+                ):
+                    self.fabric.backward(loss / self.grad_accum_steps)
+                if not reached:
+                    raise GradientsUnavailableError(
+                        "Loss did not reach any model parameter"
+                    )
 
-            self.fabric.backward(loss)
             self._current_train_return = {
                 "loss": loss.detach(),
                 "example_id": example.get("example_id"),
@@ -181,38 +227,35 @@ def make_trainer_class() -> Any:
         ) -> dict:
             import torch
 
-            example = batch[0] if not isinstance(batch, dict) else batch
+            example = _one_example(batch)
             model = self.state["model"]
-            with torch.no_grad():
+            with torch.inference_mode():
                 output = model(**self._assemble_network_inputs(example))
-            return {
-                "example_id": example.get("example_id"),
-                **self.compute_metrics(output, example),
-            }
+                return {
+                    "example_id": example.get("example_id"),
+                    **self.compute_metrics(output, example),
+                }
 
         # -- supplied by the caller --------------------------------------
 
         def compute_loss(self, output: dict, example: dict) -> Any:
-            """The training objective.
-
-            Left unimplemented on purpose. ESMFold2 ships no training loss, and
-            the objective is the experiment -- diffusion loss on the structure,
-            distogram loss on the trunk, or a joint latent/structure objective.
-            Guessing one here would put an arbitrary
-            choice in the base class where it would be inherited silently.
-            """
-            raise NotImplementedError(
-                "Supply a loss: subclass ESMFold2Trainer and implement "
-                "compute_loss(output, example). See docs/05_ROADMAP.md."
-            )
+            """Evaluate the caller's objective on one example."""
+            if self.loss_cfg is None:
+                raise NotImplementedError(
+                    "Supply a loss via loss= or override compute_loss"
+                )
+            return self.loss_cfg(output, example)
 
         def compute_metrics(self, output: dict, example: dict) -> dict:
-            return {}
+            return {} if self.metrics_cfg is None else self.metrics_cfg(output, example)
 
     return ESMFold2Trainer
 
 
 def __getattr__(name: str) -> Any:
     if name == "ESMFold2Trainer":
-        return make_trainer_class()
+        trainer = make_trainer_class()
+        trainer.__qualname__ = name
+        globals()[name] = trainer
+        return trainer
     raise AttributeError(name)

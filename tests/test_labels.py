@@ -370,3 +370,19 @@ def test_a_bond_and_a_label_agree_on_the_atom_they_mean(ccd):
     ]
     coordinate, _ = _label(data, features, chain_infos, placed)
     np.testing.assert_array_equal(coordinate, _source(atoms, "O5"))
+
+
+def test_missing_observations_with_finite_coordinates(parsed, ccd):
+    a, info = parsed("modified")
+    a = a.copy()
+    finite = np.isfinite(a.coord).all(axis=1)
+    assert (finite & (a.occupancy == 0)).sum() == 3
+    labels, _ = _labels(a, info)
+    assert labels.matched == 552
+    assert np.isnan(labels.atom_coords[~labels.atom_mask]).all()
+    resolved = np.ones(len(a), dtype=bool)
+    resolved[np.flatnonzero((a.atom_name == "CA") & finite & (a.occupancy > 0))[0]] = (
+        False
+    )
+    a.set_annotation("is_resolved", resolved)
+    assert _labels(a, info)[0].matched == 551

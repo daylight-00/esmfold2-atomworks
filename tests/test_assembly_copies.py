@@ -48,3 +48,38 @@ def test_chain_iid_gives_each_copy_its_own_chain():
 
     records = chain_records(_homodimer_assembly(), chain_key="chain_iid")
     assert [record.chain_id for record in records] == ["A_1", "A_2"]
+
+
+def test_shared_chain_info_and_copy_labels(ccd):
+    from esmfold2_atomworks.data.pipelines import build_esmfold2_pipeline
+
+    a = _homodimer_assembly()
+    a.res_id[:] = 2
+    info = {
+        "processed_entity_canonical_sequence": "AG",
+        "res_name": ["ALA", "GLY"],
+        "res_id": [1, 2],
+    }
+    pipe = build_esmfold2_pipeline(
+        is_inference=False,
+        seed=0,
+        attach_labels=True,
+        chain_key="chain_iid",
+        chain_kinds={"A_1": "protein", "A_2": "protein"},
+    )
+    for entries in [{"A": info}, {"A_1": info, "A_2": info}]:
+        result = pipe({"atom_array": a, "chain_info": entries, "example_id": "pair"})
+        labels = result["labels"]
+        assert result["feats"]["token_attention_mask"].sum() == 4
+        assert labels["atom_mask"].sum() == 4
+        np.testing.assert_array_equal(
+            labels["atom_coords"][labels["atom_mask"]], a.coord
+        )
+    with pytest.raises(ValueError, match="duplicate chain_info"):
+        pipe(
+            {
+                "atom_array": a,
+                "chain_info": {"A": info, "A_1": info},
+                "example_id": "pair",
+            }
+        )

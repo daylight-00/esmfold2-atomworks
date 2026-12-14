@@ -201,6 +201,7 @@ class ChainRecord:
     #: a statement -- and the adapter will not fold on an inference unless
     #: it is accepted by name (``allow_inferred_chain_kind``).
     kind_is_inferred: bool = False
+    chain_info_key: str | None = None
 
     @property
     def is_polymer(self) -> bool:
@@ -780,10 +781,20 @@ def chain_records(
             # Nothing to classify by, and no guess made from residue names.
             kind = "unsupported"
 
+        info_key = chain_id
+        if chain_key != "chain_id" and chain_info:
+            parent = str(_one_per_chain(chain_id, "chain_id", chain.chain_id))
+            if parent != chain_id and _chain_info_entry(chain_info, parent) is not None:
+                if _chain_info_entry(chain_info, chain_id) is not None:
+                    raise ValueError(
+                        f"{chain_id}: duplicate chain_info for copy and chain {parent}"
+                    )
+                info_key = parent
+
         starts = _residue_starts(chain)
         sequence: str | None = None
         if kind in _POLYMER_KINDS:
-            canonical = _canonical_sequence_from_chain_info(chain_info, chain_id)
+            canonical = _canonical_sequence_from_chain_info(chain_info, info_key)
             sequence = (
                 canonical
                 if canonical is not None
@@ -802,6 +813,7 @@ def chain_records(
                 ins_codes=_ins_codes_at(chain, starts),
                 chain_type=ctype,
                 kind_is_inferred=inferred,
+                chain_info_key=info_key,
             )
         )
     return records
@@ -979,7 +991,9 @@ def atom_array_to_structure_prediction_input(
                 if chain_id in sequences
                 else (
                     "chain_info"
-                    if _canonical_sequence_from_chain_info(chain_info, chain_id)
+                    if _canonical_sequence_from_chain_info(
+                        chain_info, record.chain_info_key or chain_id
+                    )
                     else "atoms"
                 )
             )
@@ -1298,7 +1312,7 @@ def _residue_index_map(
     """
     mapping: dict[tuple[str, int, str], int] = {}
     for record in records:
-        entry = _chain_info_entry(chain_info, record.chain_id)
+        entry = _chain_info_entry(chain_info, record.chain_info_key or record.chain_id)
         res_ids = entry.get("res_id") if entry else None
 
         if res_ids is not None:
@@ -1345,7 +1359,9 @@ def _modifications_for(
     if not emit or overridden:
         return []
 
-    names = _residue_names_from_chain_info(chain_info, chain_id)
+    names = _residue_names_from_chain_info(
+        chain_info, record.chain_info_key or chain_id
+    )
     if names is None:
         names = list(record.residue_names)
         if len(names) != len(sequence):

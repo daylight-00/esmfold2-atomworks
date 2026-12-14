@@ -197,3 +197,55 @@ def test_the_provenance_names_the_version_and_the_default_configuration():
     entries = parse_provenance()
     assert entries["atomworks.version"] == atomworks_version()
     assert entries["atomworks.parse_config"] == "default"
+
+
+def test_engine_preflight_and_input_identity(tmp_path, monkeypatch):
+    from esmfold2_atomworks.inference.engine import (
+        ESMFold2InferenceEngine,
+        _canonicalize_inputs,
+    )
+
+    pair = (_output_structure(), {})
+    assert _canonicalize_inputs(pair)["pred"] is pair
+    paths = ["a.cif", "a_2.cif", "a.pdb"]
+    assert list(_canonicalize_inputs(paths).values()) == paths
+    engine = ESMFold2InferenceEngine()
+    monkeypatch.setattr(engine, "initialize", lambda: pytest.fail("loaded model"))
+    for inputs in [{1: pair, "1": pair}, {"a": pair, "../b": pair}]:
+        with pytest.raises(ValueError, match="example ID"):
+            engine.run(inputs, out_dir=tmp_path)
+    with pytest.raises(ValueError, match="example ID"):
+        engine.run({"": pair}, num_diffusion_samples=2, out_dir=tmp_path)
+    existing = tmp_path / "b_1.json"
+    existing.write_text("existing")
+    with pytest.raises(FileExistsError):
+        engine.run({"a": pair, "b": pair}, num_diffusion_samples=2, out_dir=tmp_path)
+    assert list(tmp_path.iterdir()) == [existing]
+
+
+def test_dump_is_retryable_and_never_overwrites(tmp_path, monkeypatch):
+    from esmfold2_atomworks.inference.engine import ESMFold2Output
+
+    result = ESMFold2Output(_output_structure(), {"bad": object()})
+    with pytest.raises(TypeError):
+        result.dump(tmp_path)
+    result.metadata.clear()
+    assert not list(tmp_path.iterdir())
+    with monkeypatch.context() as patch:
+        link = Path.hardlink_to
+
+        def compete(path, source):
+            if path.suffix == ".json":
+                path.write_text("existing")
+            return link(path, source)
+
+        patch.setattr(Path, "hardlink_to", compete)
+        with pytest.raises(FileExistsError):
+            result.dump(tmp_path)
+    assert not (tmp_path / "pred.cif").exists()
+    record = tmp_path / "pred.json"
+    assert record.read_text() == "existing"
+    record.unlink()
+    result.dump(tmp_path)
+    with pytest.raises(FileExistsError):
+        result.dump(tmp_path)

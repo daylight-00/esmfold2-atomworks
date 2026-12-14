@@ -56,6 +56,10 @@ class PolymerMSAsToESMFold2(Transform):
 
     requires_previous_transforms: ClassVar[list[str]] = ["LoadPolymerMSAs"]
 
+    def __init__(self, *, chain_key: str = "chain_id", **kwargs: Any) -> None:
+        super().__init__(**kwargs)
+        self.chain_key = chain_key
+
     def check_input(self, data: dict[str, Any]) -> None:
         check_contains_keys(data, ["atom_array", "polymer_msas_by_chain_id"])
 
@@ -73,12 +77,15 @@ class PolymerMSAsToESMFold2(Transform):
             if kind is None or not kind.is_protein():
                 left_out[chain_id] = kind.name if kind is not None else "absent"
                 continue
-            if chain_id in msas:
-                raise ValueError(
-                    f"chain {chain_id!r} has an alignment in data['msas'] already "
-                    "and another from the loader; keep one"
-                )
-            msas[chain_id] = polymer_msa_to_esm(msa_data, chain_id=chain_id)
+            alignment = polymer_msa_to_esm(msa_data, chain_id=chain_id)
+            keys = getattr(atoms, self.chain_key)[atoms.chain_id == chain_id]
+            for key in dict.fromkeys(map(str, keys)):
+                if key in msas:
+                    raise ValueError(
+                        f"chain {key!r} has an alignment in data['msas'] already "
+                        "and another from the loader; keep one"
+                    )
+                msas[key] = alignment
         data["msas"] = msas
         data["msas_left_out"] = left_out
         return data
@@ -106,12 +113,16 @@ class StructurePredictionInputTransform(Transform):
         allow_undeclared_ccd_ligands: bool = True,
         emit_modifications: bool = True,
         keep_report: bool = True,
+        chain_key: str = "chain_id",
+        chain_kinds: Mapping[str, str] | None = None,
         allow: Any = (),
         **kwargs: Any,
     ) -> None:
         from esmfold2_atomworks.data.atomworks_to_esm import allow_kwargs
 
         super().__init__(**kwargs)
+        self.chain_key = chain_key
+        self.chain_kinds = chain_kinds
         self.ligands = ligands
         self.allow_undeclared_ccd_ligands = allow_undeclared_ccd_ligands
         self.emit_modifications = emit_modifications
@@ -133,6 +144,8 @@ class StructurePredictionInputTransform(Transform):
         data["structure_prediction_input"] = atom_array_to_structure_prediction_input(
             data["atom_array"],
             chain_info=data.get("chain_info"),
+            chain_key=self.chain_key,
+            chain_kinds=self.chain_kinds,
             msas=data.get("msas"),
             ligands=self.ligands,
             allow_undeclared_ccd_ligands=self.allow_undeclared_ccd_ligands,
@@ -189,6 +202,8 @@ class AttachStructureLabels(Transform):
         self,
         *,
         require_coverage: float | None = None,
+        chain_key: str = "chain_id",
+        chain_kinds: Mapping[str, str] | None = None,
         on_smiles_match_failure: str = "raise",
         **kwargs: Any,
     ) -> None:
@@ -198,6 +213,8 @@ class AttachStructureLabels(Transform):
                 f"on_smiles_match_failure={on_smiles_match_failure!r}: expected "
                 "'raise' or 'mask'"
             )
+        self.chain_key = chain_key
+        self.chain_kinds = chain_kinds
         self.require_coverage = require_coverage
         self.on_smiles_match_failure = on_smiles_match_failure
 
@@ -217,14 +234,21 @@ class AttachStructureLabels(Transform):
         from esmfold2_atomworks.data.spec import LigandIdentityError
 
         atoms = data["atom_array"]
-        records = chain_records(atoms, chain_info=data.get("chain_info"))
+        records = chain_records(
+            atoms,
+            chain_info=data.get("chain_info"),
+            chain_key=self.chain_key,
+            chain_kinds=self.chain_kinds,
+        )
         report = AdapterReport()
         # A SMILES ligand's atoms are named by ESMFold2, not by the source, so
         # its labels go through the match that places a covalent bond on it.
         # A ligand that cannot be matched has no label to give: which atom a
         # coordinate belongs to is not known, which is not the same as the
         # coordinate being absent from the source.
-        maps = _smiles_name_maps(data["structure_prediction_input"], atoms, "chain_id")
+        maps = _smiles_name_maps(
+            data["structure_prediction_input"], atoms, self.chain_key
+        )
         unmatched = {c: m for c, m in maps.items() if isinstance(m, str)}
         if unmatched and self.on_smiles_match_failure == "raise":
             raise LigandIdentityError(
@@ -238,6 +262,7 @@ class AttachStructureLabels(Transform):
             data["feats"],
             data["chain_infos"],
             _residue_index_map(records, data.get("chain_info"), report),
+            chain_key=self.chain_key,
             atom_names={c: m for c, m in maps.items() if isinstance(m, dict)},
             skip_chains=set(unmatched),
         )
@@ -267,6 +292,8 @@ def build_esmfold2_pipeline(
     allow_undeclared_ccd_ligands: bool = True,
     emit_modifications: bool = True,
     allow: Any = (),
+    chain_key: str = "chain_id",
+    chain_kinds: Mapping[str, str] | None = None,
     attach_labels: bool = False,
     on_smiles_match_failure: str = "raise",
     pre_transforms: list[Transform] | None = None,
@@ -285,6 +312,8 @@ def build_esmfold2_pipeline(
         allow: degradations to accept by name -- see
             :data:`esmfold2_atomworks.data.atomworks_to_esm.DEGRADATIONS`. Empty
             by default, so every one of them raises.
+        chain_key: chain identifier shared by conversion and label alignment.
+        chain_kinds: optional kinds keyed by that identifier.
         attach_labels: also emit ``data["labels"]`` -- the source coordinates on
             the model's atom axis, plus a mask. Supervision targets only; the
             objective stays with the caller.
@@ -307,9 +336,11 @@ def build_esmfold2_pipeline(
     """
     transforms: list[Transform] = list(pre_transforms or [])
     if msa_loader is not None:
-        transforms += [msa_loader, PolymerMSAsToESMFold2()]
+        transforms += [msa_loader, PolymerMSAsToESMFold2(chain_key=chain_key)]
     transforms.append(
         StructurePredictionInputTransform(
+            chain_key=chain_key,
+            chain_kinds=chain_kinds,
             ligands=ligands,
             allow_undeclared_ccd_ligands=allow_undeclared_ccd_ligands,
             emit_modifications=emit_modifications,
@@ -319,7 +350,11 @@ def build_esmfold2_pipeline(
     transforms.append(FeaturizeForESMFold2(seed=seed))
     if attach_labels:
         transforms.append(
-            AttachStructureLabels(on_smiles_match_failure=on_smiles_match_failure)
+            AttachStructureLabels(
+                chain_key=chain_key,
+                chain_kinds=chain_kinds,
+                on_smiles_match_failure=on_smiles_match_failure,
+            )
         )
 
     if keys_to_keep is None:

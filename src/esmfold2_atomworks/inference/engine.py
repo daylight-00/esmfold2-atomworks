@@ -8,8 +8,10 @@ metrics when given an ``out_dir``. The surface matches Foundry's
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Any, Self
 
 from esmfold2_atomworks.model.esmfold2 import (
@@ -39,6 +41,23 @@ def _archive_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
     return record
 
 
+def _validate_id(name: str) -> None:
+    if not name.strip() or "\0" in name or Path(name).name != name or name == "..":
+        raise ValueError(f"Invalid example ID: {name!r}")
+
+
+def _output_paths(directory: Path, name: str) -> tuple[Path, Path]:
+    _validate_id(name)
+    cif, metadata = directory / f"{name}.cif", directory / f"{name}.json"
+    for path in (cif, metadata):
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            continue
+        raise FileExistsError(path)
+    return cif, metadata
+
+
 @dataclass
 class ESMFold2Output:
     """One prediction, in AtomWorks terms plus the model's own confidence.
@@ -59,22 +78,30 @@ class ESMFold2Output:
         from biotite.structure import BondList
 
         out_dir = Path(out_dir)
+        structure_path, json_path = _output_paths(out_dir, self.example_id)
+        metadata = json.dumps(
+            _archive_metadata(self.metadata), indent=2, sort_keys=True, default=float
+        )
         out_dir.mkdir(parents=True, exist_ok=True)
-        structure_path = out_dir / f"{self.example_id}.cif"
         atoms = self.atom_array
         if atoms.bonds is None:
             # AtomWorks' writer walks the bond list; no bonds is an empty one.
             atoms = atoms.copy()
             atoms.bonds = BondList(atoms.array_length())
-        to_cif_file(atoms, structure_path)
-        (out_dir / f"{self.example_id}.json").write_text(
-            json.dumps(
-                _archive_metadata(self.metadata),
-                indent=2,
-                sort_keys=True,
-                default=float,
-            )
-        )
+        # Stage both files, publish without replacing existing names, and
+        # roll back our own CIF if the metadata name was taken meanwhile.
+        with TemporaryDirectory(dir=out_dir) as staging:
+            cif = Path(staging) / "structure.cif"
+            record = Path(staging) / "metadata.json"
+            to_cif_file(atoms, cif)
+            record.write_text(metadata)
+            structure_path.hardlink_to(cif)
+            try:
+                json_path.hardlink_to(record)
+            except BaseException:
+                if structure_path.exists() and structure_path.samefile(cif):
+                    structure_path.unlink()
+                raise
         if verbose:
             print(f"wrote {structure_path}")
         return structure_path
@@ -178,8 +205,20 @@ class ESMFold2InferenceEngine:
         from esmfold2_atomworks.data.loading import parse_provenance
         from esmfold2_atomworks.metrics import fold_metrics
 
-        self.initialize()
         named = _canonicalize_inputs(inputs)
+        if out_dir is not None:
+            for key in named:
+                _validate_id(key)
+            count = (self.folding.as_fold_kwargs() | overrides)["num_diffusion_samples"]
+            if count is None:
+                count = self.model.net.config.num_diffusion_samples
+            if count < 1:
+                raise ValueError("Expected at least one diffusion sample")
+            for key in named:
+                for i in range(count):
+                    _output_paths(Path(out_dir), key if count == 1 else f"{key}_{i}")
+            Path(out_dir).mkdir(parents=True, exist_ok=True)
+        self.initialize()
         provenance = self.model.provenance()
 
         outputs: list[ESMFold2Output] = []
@@ -245,19 +284,34 @@ def _accepted_degradations(report: Any) -> dict[str, Any]:
 
 def _canonicalize_inputs(inputs: Any) -> dict[str, Any]:
     """Normalize the accepted input shapes to ``example_id -> item``."""
-    if isinstance(inputs, dict):
-        return {str(k): v for k, v in inputs.items()}
+    if isinstance(inputs, Mapping):
+        named = {str(k): v for k, v in inputs.items()}
+        if len(named) != len(inputs):
+            raise ValueError("Duplicate example ID after conversion to text")
+        return named
+    if (
+        isinstance(inputs, tuple)
+        and len(inputs) == 2
+        and isinstance(inputs[1], Mapping)
+        and hasattr(inputs[0], "coord")
+    ):
+        return {"pred": inputs}
     if isinstance(inputs, (str, Path)):
         return {Path(inputs).name.split(".")[0]: inputs}
     if isinstance(inputs, (list, tuple)):
-        named: dict[str, Any] = {}
+        named = {}
         for index, item in enumerate(inputs):
             key = (
                 Path(item).name.split(".")[0]
                 if isinstance(item, (str, Path))
                 else f"input_{index}"
             )
-            named[key if key not in named else f"{key}_{index}"] = item
+            candidate = key
+            suffix = index
+            while candidate in named:
+                candidate = f"{key}_{suffix}"
+                suffix += 1
+            named[candidate] = item
         return named
     return {"pred": inputs}
 

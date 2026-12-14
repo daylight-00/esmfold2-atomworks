@@ -49,7 +49,9 @@ A built assembly has the same problem in another form: its copies repeat a
 `chain_id` under each `transformation_id`, and one `chain_id` read as one chain
 would fold a homodimer as a monomer. A chain label that spans several
 `transformation_id` values raises `MixedChainError`; `chain_key="chain_iid"`
-labels each copy.
+labels each copy. The pipeline uses this key for inputs and labels. Copies
+can share parent `chain_info` and loaded alignments. Supply metadata under
+either the parent or the copy IDs to avoid ambiguous assignments.
 
 Such a structure carries no `chain_type`, so it is refused until the caller says
 what its chains are. `chain_kinds` is how:

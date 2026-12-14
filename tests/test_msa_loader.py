@@ -304,3 +304,17 @@ def test_the_pipeline_option_wires_the_loader_in(parsed, ccd, tmp_path):
     out = pipeline({"example_id": "lysozyme", "atom_array": atoms, "chain_info": info})
     assert out["msas_left_out"] == {}
     assert out["feats"]["msa"].shape[0] == 4
+
+
+def test_loader_shares_the_parent_alignment_across_copies():
+    pytest.importorskip("esm")
+    pytest.importorskip("atomworks.ml.transforms.base")
+    from esmfold2_atomworks.data.pipelines import PolymerMSAsToESMFold2
+
+    data = _two_chain_example()
+    atoms = data["atom_array"][[0, 0, 1]]
+    atoms.set_annotation("chain_iid", np.array(["A_1", "A_2", "B_1"]))
+    data["atom_array"] = atoms
+    msas = PolymerMSAsToESMFold2(chain_key="chain_iid").forward(data)["msas"]
+    assert set(msas) == {"A_1", "A_2"}
+    assert msas["A_1"] is msas["A_2"]

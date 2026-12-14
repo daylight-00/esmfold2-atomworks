@@ -167,9 +167,14 @@ def structure_labels(
     # (chain, model residue index, atom name) -> source row. Built once; a
     # per-atom scan would be quadratic on anything real.
     source: dict[tuple[str, int, str], int] = {}
+    observed = np.isfinite(coords).all(axis=1)
+    if hasattr(atoms, "occupancy"):
+        observed &= np.isfinite(atoms.occupancy) & (atoms.occupancy > 0)
+    if hasattr(atoms, "is_resolved"):
+        observed &= atoms.is_resolved == 1
     renamed = atom_names or {}
     for index in range(len(atoms)):
-        if chain[index] in skip_chains:
+        if not observed[index] or chain[index] in skip_chains:
             continue
         model_residue = residue_index_of.get(
             (chain[index], int(res_id[index]), str(ins_code[index]))
@@ -181,7 +186,10 @@ def structure_labels(
             name = renamed[chain[index]].get(name)
             if name is None:
                 continue
-        source.setdefault((chain[index], model_residue, name), index)
+        identity = (chain[index], model_residue, name)
+        if identity in source:
+            raise ValueError(f"Ambiguous observed atom label: {identity}")
+        source[identity] = index
 
     n_atoms = len(identities)
     out = np.full((n_atoms, 3), np.nan, dtype=np.float32)
@@ -196,14 +204,7 @@ def structure_labels(
             if len(unmatched) < max_unmatched_examples:
                 unmatched.append(identity)
             continue
-        coordinate = coords[row]
-        # A source atom whose coordinate is NaN is not a measurement; treat it
-        # as absent rather than propagating it into a label that looks present.
-        if not np.isfinite(coordinate).all():
-            if len(unmatched) < max_unmatched_examples:
-                unmatched.append(identity)
-            continue
-        out[position] = coordinate
+        out[position] = coords[row]
         mask[position] = True
 
     return StructureLabels(

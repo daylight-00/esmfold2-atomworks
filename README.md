@@ -49,6 +49,9 @@ esmfold2-atomworks parity structures/*.cif        # survey a corpus
 esmfold2-atomworks fold input.cif --out-dir runs/ # intended for a GPU
 ```
 
+The engine checks all output names before folding. Existing CIF or JSON
+files are preserved and a name collision raises `FileExistsError`.
+
 ```python
 from esmfold2_atomworks.data.loading import parse_structure
 from esmfold2_atomworks.model.esmfold2 import AtomWorksESMFold2

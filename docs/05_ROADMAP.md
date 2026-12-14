@@ -83,9 +83,9 @@ nothing about them ([02](02_PARITY.md), "What parity does *not* cover").
 
 `build_esmfold2_pipeline(attach_labels=True)` supplies them:
 `example["labels"]` holds the source coordinates permuted onto the model's atom
-axis, plus a mask. Unresolved atoms are **masked, never imputed** — a
-placeholder would silently bias any loss that averages over atoms — and nothing
-is centred or normalised, because that belongs to the objective.
+axis, plus a mask. Unresolved atoms, nonfinite coordinates and nonpositive
+or nonfinite occupancies are masked. Select masked-in rows before arithmetic
+because missing coordinates are NaN. Duplicate observed identities raise.
 
 The remaining caveat is the alignment itself. It matches on
 `(chain, residue index, atom name)`, which is exact for standard residues and

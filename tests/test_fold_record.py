@@ -263,12 +263,12 @@ def _snapshot(root: Path, repo: str, revision: str) -> Path:
 
 
 def test_provenance_names_the_checkpoint_by_repo_and_revision(tmp_path):
-    snapshot = _snapshot(tmp_path, "biohub/ESMFold2", "69869f73")
-    pin = tmp_path / "ESMFold2"
+    snapshot = _snapshot(tmp_path, "biohub/ESMFold2.1", "af73f4eb")
+    pin = tmp_path / "ESMFold2.1"
     pin.symlink_to(snapshot)
     record = _loaded(pin).provenance()
-    assert record["esmfold2.checkpoint.repo"] == "biohub/ESMFold2"
-    assert record["esmfold2.checkpoint.revision"] == "69869f73"
+    assert record["esmfold2.checkpoint.repo"] == "biohub/ESMFold2.1"
+    assert record["esmfold2.checkpoint.revision"] == "af73f4eb"
     assert record["esmfold2.device"] == "cpu"
     assert record["esmfold2.torch"]
     assert all(isinstance(value, str) for value in record.values())
@@ -309,7 +309,7 @@ class _EngineModel:
         self.samples = samples
 
     def provenance(self):
-        return {"esmfold2.checkpoint.revision": "69869f73"}
+        return {"esmfold2.checkpoint.revision": "af73f4eb"}
 
     def fold_atom_array(self, atoms, *, record, **kwargs):
         record["esmfold2.fold.seed"] = 0
@@ -331,7 +331,7 @@ def test_every_engine_output_describes_itself(monkeypatch, samples):
     assert len(outputs) == samples
     for index, output in enumerate(outputs):
         assert output.metadata["esm.ptm"] == 0.5
-        assert output.metadata["esmfold2.checkpoint.revision"] == "69869f73"
+        assert output.metadata["esmfold2.checkpoint.revision"] == "af73f4eb"
         assert output.metadata["esmfold2.fold.seed"] == 0
         # The sample index is the output's own, never the call record's.
         assert output.metadata.get("sample") == (index if samples > 1 else None)
@@ -458,18 +458,18 @@ def test_a_hub_id_is_resolved_to_its_snapshot(monkeypatch, tmp_path):
     monkeypatch.setattr(
         hub, "resolve_model_dir", lambda source: seen.append(source) or str(tmp_path)
     )
-    assert snapshot_dir("biohub/ESMFold2") == str(tmp_path)
-    assert seen == ["biohub/ESMFold2"]
+    assert snapshot_dir("biohub/ESMFold2.1") == str(tmp_path)
+    assert seen == ["biohub/ESMFold2.1"]
 
 
 def test_provenance_names_the_snapshot_a_hub_id_resolved_to(tmp_path):
-    snapshot = _snapshot(tmp_path, "biohub/ESMFold2", "69869f73")
+    snapshot = _snapshot(tmp_path, "biohub/ESMFold2.1", "af73f4eb")
     model = _loaded(snapshot)
-    model.weights = "biohub/ESMFold2"
+    model.weights = "biohub/ESMFold2.1"
     model.weights_resolved = str(snapshot)
     record = model.provenance()
-    assert record["esmfold2.weights"] == "biohub/ESMFold2"
-    assert record["esmfold2.checkpoint.revision"] == "69869f73"
+    assert record["esmfold2.weights"] == "biohub/ESMFold2.1"
+    assert record["esmfold2.checkpoint.revision"] == "af73f4eb"
     assert record["esmfold2.checkpoint.versioning"] == "hub-snapshot"
 
 

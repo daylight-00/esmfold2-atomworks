@@ -76,11 +76,12 @@ SOURCE_TREES: dict[str, Path] = {
 #: of these to ``from_pretrained`` downloads and caches it, so a fresh clone
 #: works without any manual staging.
 HUB_IDS: dict[str, str] = {
-    "standard": "biohub/ESMFold2",
-    "v2_1": "biohub/ESMFold2.1",
+    "standard": "biohub/ESMFold2.1",
+    "v2_0": "biohub/ESMFold2",
     "fast": "biohub/ESMFold2-Fast",
     "experimental": "biohub/ESMFold2-Experimental",
 }
+HUB_IDS["v2_1"] = HUB_IDS["standard"]
 
 
 @dataclass(frozen=True)
@@ -88,15 +89,19 @@ class ESMFold2Weights:
     """Where the weights are, preferring a local mirror over the Hub.
 
     A local directory laid out by ``huggingface-cli download`` is used when it
-    exists; otherwise the Hub id is returned and ``from_pretrained`` fetches it.
+    contains ``config.json``. Otherwise ``from_pretrained`` fetches the Hub ID.
     Returning a path that does not exist would turn a missing download into a
     confusing "config.json not found" much later.
     """
 
-    standard: Path = MODELS / "ESMFold2"
+    standard: Path = MODELS / "ESMFold2.1"
     fast: Path = MODELS / "ESMFold2-Fast"
     experimental: Path = MODELS / "ESMFold2-Experimental"
-    v2_1: Path = MODELS / "ESMFold2.1"
+    v2_0: Path = MODELS / "ESMFold2"
+
+    @property
+    def v2_1(self) -> Path:
+        return self.standard
 
     def resolve(self, name: str = "standard") -> Path | str:
         """The local directory if present, else the HuggingFace repo id."""
@@ -105,14 +110,15 @@ class ESMFold2Weights:
                 f"unknown ESMFold2 weight set {name!r}; known: {sorted(HUB_IDS)}"
             )
         local: Path = getattr(self, name)
-        return local if local.is_dir() else HUB_IDS[name]
+        # A CCD-only mirror of the original release is common.
+        return local if (local / "config.json").is_file() else HUB_IDS[name]
 
 
 ESMFOLD2_WEIGHTS = ESMFold2Weights()
 
 
 def resolve_weights(weights: str | Path | None = None) -> Path | str:
-    """Keep the original default and prefer explicit paths over short names."""
+    """Select the default checkpoint or resolve a short name, preferring explicit paths."""
     if weights is None:
         return ESMFOLD2_WEIGHTS.resolve()
     if isinstance(weights, str) and weights in HUB_IDS and not Path(weights).exists():
@@ -198,7 +204,7 @@ def ccd_dir() -> Path | None:
     prefers it over any location a caller passes, so whichever call loads
     first reads the mirror's pickle.
     """
-    directory = ESMFOLD2_WEIGHTS.standard
+    directory = MODELS / "ESMFold2"
     return directory if (directory / "ccd.pkl").is_file() else None
 
 

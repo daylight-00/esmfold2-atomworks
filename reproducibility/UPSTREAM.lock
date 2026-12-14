@@ -1,25 +1,11 @@
-# Upstream revisions this repository's parity claims were verified against.
-#
-# esm and foundry are consumed from PYTHONPATH as source trees rather than pinned
-# by a package manager (see README.md beside this file), so this file records the
-# revision that produced a result. atomworks is a package, pinned in uv.lock; its
-# entry records the release. esm and atomworks are required; foundry is recorded
-# because the optional integration was verified against it.
-#
-# `esmfold2-atomworks doctor` compares these against the trees it finds -- or,
-# for an installed package, against its version -- and reports any drift. Drift
-# is reported, never enforced -- the adapter is deliberately version-tolerant, so
-# a newer upstream is a thing to re-verify, not a thing to refuse.
-#
-# To re-pin after verifying against newer upstreams, update each entry by hand:
-#   git -C <tree> rev-parse HEAD        (a source tree)
-#   pip show atomworks                  (the package; the commit is its release tag)
+# Reference revisions for source checkouts and the installed AtomWorks package.
+# doctor reports drift without enforcing the lock.
 
 [esm]
 repo = https://github.com/Biohub/esm
-commit = 42fc6babbfe499aeb42beaba232376d4e811bd71
-version = 3.5.0
-note = the v3.5.0 tag, on PyPI; a source tree here because every esm release requires biotite<2, which atomworks 3.1 (biotite==2.0.0) cannot share
+commit = 0e49787c701f63416d39b0007a2ee4269e740620
+version = 3.5.1
+note = source checkout on PYTHONPATH to use AtomWorks 3.1 with biotite 2
 
 [atomworks]
 repo = https://github.com/RosettaCommons/atomworks

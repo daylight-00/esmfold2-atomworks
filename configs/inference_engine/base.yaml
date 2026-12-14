@@ -1,6 +1,6 @@
 # @package _global_
 # Parameters for ESMFold2InferenceEngine.__init__()
-ckpt_path: null        # weight directory or HF repo id; null -> paths.ESMFOLD2_WEIGHTS.standard
+ckpt_path: null        # null selects ESMFold2.1. Accepts a short name, directory or Hub ID.
 device: null           # null -> cuda when available, else cpu
 load_esmc: true        # false: no backbone for a separate-layout checkpoint (docs/04)
 chunk_size: 64         # null is faster below L~600; 64 fits L~2k on 80 GB
@@ -14,9 +14,7 @@ allow: []
 # output under atomworks.parse_config.
 parse_config: null
 
-# Sampling. num_loops: null defers to the loaded checkpoint's config.num_loops,
-# which differs between checkpoint revisions (3 and 20, docs/04), so a number
-# here overrides whichever is loaded. Set one to pin a schedule.
+# A null recycle count uses the loaded checkpoint's config.num_loops.
 num_loops: null
 num_sampling_steps: 100
 num_diffusion_samples: 1

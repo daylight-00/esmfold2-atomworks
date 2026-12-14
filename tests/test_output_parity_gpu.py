@@ -24,6 +24,7 @@ gate: it describes the execution configuration, not the adapter.
 from __future__ import annotations
 
 import os
+from pathlib import Path
 
 import pytest
 
@@ -43,7 +44,7 @@ def model():
         pytest.skip("no GPU")
     # Without a local mirror this would download several GB (ESMFold2 plus the
     # ESMC backbone), which a test run should not do unless asked.
-    if not paths.ESMFOLD2_WEIGHTS.standard.is_dir() and not os.environ.get(
+    if not isinstance(paths.resolve_weights(), Path) and not os.environ.get(
         "EF_ALLOW_DOWNLOAD"
     ):
         pytest.skip(

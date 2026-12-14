@@ -136,42 +136,35 @@ def test_an_unmirrored_hub_backbone_is_loaded_from_its_snapshot(models, monkeypa
 # -- ccd_dir -----------------------------------------------------------------
 
 
-def test_the_ccd_comes_from_the_mirror_that_holds_it(tmp_path, monkeypatch):
-    mirror = tmp_path / "ESMFold2"
-    mirror.mkdir()
-    (mirror / "ccd.pkl").write_bytes(b"")
-    monkeypatch.setattr(
-        paths, "ESMFOLD2_WEIGHTS", paths.ESMFold2Weights(standard=mirror)
-    )
-    assert paths.ccd_dir() == mirror
-
-
-def test_without_a_mirror_copy_esm_downloads_it(tmp_path, monkeypatch):
-    # A mirror without the pickle (as -Fast and -Experimental ship) is not one.
-    mirror = tmp_path / "ESMFold2"
-    mirror.mkdir()
-    monkeypatch.setattr(
-        paths, "ESMFOLD2_WEIGHTS", paths.ESMFold2Weights(standard=mirror)
-    )
+def test_ccd_is_independent_of_the_selected_checkpoint(models):
+    legacy, current = models / "ESMFold2", models / "ESMFold2.1"
+    current.mkdir()
+    (current / "ccd.pkl").touch()
     assert paths.ccd_dir() is None
+    legacy.mkdir()
+    (legacy / "ccd.pkl").touch()
+    assert paths.ccd_dir() == legacy
 
 
-def test_v2_1_is_opt_in_and_keeps_the_original_ccd(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-    original, updated = tmp_path / "ESMFold2", tmp_path / "ESMFold2.1"
-    monkeypatch.setattr(
-        paths,
-        "ESMFOLD2_WEIGHTS",
-        paths.ESMFold2Weights(standard=original, v2_1=updated),
-    )
-    assert paths.resolve_weights() == "biohub/ESMFold2"
-    assert paths.resolve_weights("v2_1") == "biohub/ESMFold2.1"
-    for directory in (original, updated):
-        directory.mkdir()
-        (directory / "ccd.pkl").touch()
-    assert paths.resolve_weights() == paths.resolve_weights("standard") == original
-    assert paths.resolve_weights("v2_1") == updated
+def test_default_and_versioned_mirrors(models, monkeypatch):
+    monkeypatch.chdir(models)
+    original, updated = models / "ESMFold2", models / "ESMFold2.1"
+    weights = paths.ESMFold2Weights(v2_0=original, standard=updated)
+    monkeypatch.setattr(paths, "ESMFOLD2_WEIGHTS", weights)
+    assert weights.standard == updated
+    original.mkdir()
+    (original / "ccd.pkl").touch()
+    assert paths.resolve_weights("v2_0") == "biohub/ESMFold2"
+    (original / "config.json").touch()
+    assert paths.resolve_weights("v2_0") == original
+    for name in (None, "standard", "v2_1"):
+        assert paths.resolve_weights(name) == "biohub/ESMFold2.1"
+    updated.mkdir()
+    (updated / "config.json").touch()
+    for name in (None, "standard", "v2_1"):
+        assert paths.resolve_weights(name) == updated
+    assert paths.resolve_weights("v2_0") == original
     assert paths.ccd_dir() == original
-    (tmp_path / "v2_1").mkdir()
+    (models / "v2_1").mkdir()
     assert paths.resolve_weights("v2_1") == "v2_1"
     assert paths.resolve_weights("org/other") == "org/other"

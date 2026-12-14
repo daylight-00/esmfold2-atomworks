@@ -22,15 +22,9 @@ parameters of its own, wrapping would introduce a parameter namespace every
 checkpoint has to agree about, for nothing. `.net` is the module a trainer
 registers.
 
-There is no `model.net` sub-config of layer widths, because ESMFold2's
-architecture comes from the checkpoint's `config.json`. **Read dimensions off
-`model.config`, never off the dataclass defaults in `EsmFold2Config`** — they
-disagree substantially, and checkpoints disagree with each other: revision
-`e1e189d0` of `biohub/ESMFold2` has `num_loops = 3` where `69869f73` and later
-have 20 (see [04](04_ENVIRONMENT.md) for the two layouts).
-
-For the same reason `FoldingConfig.num_loops` defaults to `None`, which leaves
-the count to the loaded checkpoint; set it to pin a schedule.
+The wrapper defaults to ESMFold2.1. Read the architecture and defaults from
+`model.config`. `FoldingConfig.num_loops=None` uses the checkpoint's recycle
+count. Set it explicitly to pin a schedule.
 
 ## Gradients depend on the inputs, not only the checkpoint
 

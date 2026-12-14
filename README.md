@@ -3,11 +3,9 @@
 **ESMFold2 on AtomWorks structures, with native ESMFold2 feature semantics
 preserved exactly.**
 
-Not a rewrite. The published model is held intact, fed from and returned to
-AtomWorks structures — then checked to be the same model: the same features,
-and the same outputs under deterministic kernels. An optional Foundry
-integration adds training, configuration and checkpointing on Foundry's
-trainer, without changing the native model.
+The adapter feeds AtomWorks structures to the native ESMFold2 model and
+returns predictions as AtomWorks structures. **ESMFold2.1 is the default.**
+Foundry provides optional training and checkpointing.
 
 ```
 AtomWorks AtomArray ──adapter──> ESMFold2 (unmodified) ──adapter──> AtomWorks AtomArray
@@ -20,22 +18,11 @@ AtomWorks AtomArray ──adapter──> ESMFold2 (unmodified) ──adapter─�
 | part | state |
 |---|---|
 | **AtomWorks ↔ ESMFold2** — adapter and its reverse, AtomWorks pipeline, supervision labels | done; feature parity exact on 5 fixtures |
-| **Inference** — model wrapper, engine, CLI, a provenance record per fold | done; output parity exact on a GPU under deterministic kernels |
-| **Foundry integration** (optional) — trainer, Hydra configs | contracts verified against the pinned Foundry checkout, the runtime ones also against rc-foundry 0.2.0; training steps run on a GPU ([docs/06](docs/06_FOUNDRY_INTEGRATION.md)); the objective is the caller's ([docs/05](docs/05_ROADMAP.md)) |
+| **Inference** — model wrapper, engine and CLI | ESMFold2.1 by default, with checkpoint provenance per fold |
+| **Foundry** (optional) | [Trainer and Hydra configs](docs/06_FOUNDRY_INTEGRATION.md) with a [caller-supplied objective](docs/05_ROADMAP.md) |
 
-The core milestone is met: for monomer, multimer, metal, cofactor and
-modified-residue systems, the input the adapter derives from a structure
-featurizes to **the same 29 tensors** as an independently frozen reference
-input. Featurization is a pure function **at a fixed seed**, so that
-equality is exact. (Only a SMILES ligand makes the seed matter: its conformer
-is embedded at call time.)
-
-The model's structure head is a diffusion sampler, and on a GPU with torch's
-deterministic algorithms off a seeded fold is not repeatable, so identical features alone
-say that the two paths condition the model identically. Under deterministic
-kernels they say more, and it is confirmed on a GPU: the two paths return
-identical structures, every coordinate and confidence value equal
-([docs/02](docs/02_PARITY.md)).
+[CPU parity checks](docs/02_PARITY.md) compare all 29 feature tensors against
+independently frozen inputs. Output parity requires a separate GPU check.
 
 ## Quickstart
 
@@ -48,6 +35,10 @@ esmfold2-atomworks doctor        # imports, weights; parity given a clone or Ato
 esmfold2-atomworks parity structures/*.cif        # survey a corpus
 esmfold2-atomworks fold input.cif --out-dir runs/ # intended for a GPU
 ```
+
+Use `--weights v2_0` or `AtomWorksESMFold2(weights="v2_0")` for the original
+checkpoint. See [checkpoint selection](docs/04_ENVIRONMENT.md#checkpoint-selection)
+for local mirrors and other variants.
 
 The engine checks all output names before folding. Existing CIF or JSON
 files are preserved and a name collision raises `FileExistsError`.
@@ -113,19 +104,12 @@ described in [docs/06](docs/06_FOUNDRY_INTEGRATION.md).
 
 ## Environments
 
-`pip install -e .` is all the package needs: `esm` and `atomworks` are ordinary
-dependencies, resolved from PyPI (Python ≥ 3.12; the `foundry` extra needs 3.12,
-as rc-foundry does). The structure-based tests, feature parity among them,
-read test structures, four of which are in `tests/data/structures`; the others
-come from an atomworks checkout rather than with the package. The suite passes
-against the PyPI releases of the upstreams, and the tests that need the checkout
-skip without it. See [docs/04](docs/04_ENVIRONMENT.md).
+For source checkouts, [activate the reference environment](reproducibility/README.md)
+with `source reproducibility/env.sh`. It adds esm and optional Foundry to
+`PYTHONPATH` and supports an existing environment via `EF_VENV`.
 
-The suite and the GPU parity checks also run in a pinned reference environment:
-Python 3.14, torch 2.14, atomworks as a package, and esm and foundry as source
-trees at the revisions in `reproducibility/UPSTREAM.lock`.
-[`reproducibility/`](reproducibility/README.md) defines it
-(`uv sync --project reproducibility --locked`, then `source reproducibility/env.sh`).
+The packaged adapter requires Python 3.12 or later. The Foundry extra requires
+Python 3.12. See [environment and test data](docs/04_ENVIRONMENT.md).
 
 ## License
 

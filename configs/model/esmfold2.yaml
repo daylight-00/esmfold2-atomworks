@@ -4,7 +4,7 @@
 # Read the widths off model.config at runtime.
 _target_: esmfold2_atomworks.model.esmfold2.AtomWorksESMFold2
 
-weights: null          # null -> paths.ESMFOLD2_WEIGHTS.standard
+weights: null          # null selects ESMFold2.1
 device: null
 load_esmc: true
 esmc_precision: bf16   # fp8 needs H100 + TransformerEngine >= 2

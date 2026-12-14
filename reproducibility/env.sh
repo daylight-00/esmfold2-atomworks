@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# The reference environment: the one the published parity results were
-# produced in. Not needed to use the package -- `pip install -e .` is.
+# Activate the reference environment and source checkouts.
 #   uv sync --project reproducibility --locked && source reproducibility/env.sh
 #
 # esm and foundry are consumed as SOURCE trees at the revisions in UPSTREAM.lock,
 # not as packages, because their package metadata would pull this environment
-# back: esm 3.5.0 requires biotite<2, which atomworks 3.1 cannot share
+# back: esm 3.5.1 requires biotite<2, which atomworks 3.1 cannot share
 # (Foundry depends on atomworks and has pins of its own). atomworks is a
 # package, installed by `uv sync` (the version is in uv.lock);
 # its checkout beside this repository is only where the tests that need

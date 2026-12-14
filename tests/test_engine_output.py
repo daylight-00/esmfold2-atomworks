@@ -55,8 +55,8 @@ def test_dump_redacts_only_local_paths_and_leaves_metadata_intact(tmp_path):
     metadata = {
         "esmfold2.weights": "private/checkpoint",
         "esmfold2.weights_resolved": "private/checkpoint",
-        "esmfold2.checkpoint.repo": "biohub/ESMFold2",
-        "esmfold2.checkpoint.revision": "69869f73",
+        "esmfold2.checkpoint.repo": "biohub/ESMFold2.1",
+        "esmfold2.checkpoint.revision": "af73f4eb",
         "esmfold2.checkpoint.config_sha256": "a" * 64,
         "esmfold2.esmc": str(tmp_path / "private-backbone"),
         "esmfold2.ccd": "private/ccd.pkl",
@@ -104,9 +104,9 @@ def test_dump_keeps_hub_identifiers_and_source_descriptions(tmp_path, esmc):
     from esmfold2_atomworks.inference.engine import ESMFold2Output
 
     metadata = {
-        "esmfold2.weights": "biohub/ESMFold2",
+        "esmfold2.weights": "biohub/ESMFold2.1",
         "esmfold2.weights_resolved": str(tmp_path),
-        "esmfold2.checkpoint.repo": "biohub/ESMFold2",
+        "esmfold2.checkpoint.repo": "biohub/ESMFold2.1",
         "esmfold2.esmc": esmc,
         "esmfold2.ccd": "biohub/ESMFold2 ccd.pkl, the Hub's latest revision",
         "atomworks.parse_config": "default",
@@ -123,21 +123,25 @@ def test_parity_records_identities_for_relative_paths_and_hides_missing_ones(
     from measure_output_parity import _provenance
 
     monkeypatch.chdir(tmp_path)
-    snapshot = Path("models--biohub--ESMFold2/snapshots/69869f73")
+    snapshot = Path("models--biohub--ESMFold2.1/snapshots/af73f4eb")
     snapshot.mkdir(parents=True)
-    (snapshot / "ccd.pkl").touch()
+    ccd = Path("models--biohub--ESMFold2/snapshots/e1e189d0/ccd.pkl")
+    ccd.parent.mkdir(parents=True)
+    ccd.touch()
     record = _provenance(
         {
             "esmfold2.weights": str(snapshot),
             "esmfold2.weights_resolved": str(snapshot),
-            "esmfold2.ccd": str(snapshot / "ccd.pkl"),
+            "esmfold2.ccd": str(ccd),
             "esmfold2.esmc": str(tmp_path / "gone"),
             "esmfold2.device": "cpu",
         }
     )
     assert "esmfold2.weights" not in record
-    assert record["esmfold2.weights_resolved"]["repo"] == "biohub/ESMFold2"
-    assert record["esmfold2.ccd"]["revision"] == "69869f73"
+    assert record["esmfold2.weights_resolved"]["repo"] == "biohub/ESMFold2.1"
+    assert record["esmfold2.weights_resolved"]["revision"] == "af73f4eb"
+    assert record["esmfold2.ccd"]["repo"] == "biohub/ESMFold2"
+    assert record["esmfold2.ccd"]["revision"] == "e1e189d0"
     assert record["esmfold2.ccd"]["file"] == "ccd.pkl"
     assert record["esmfold2.esmc"] == "<local>"
     assert record["esmfold2.device"] == "cpu"
@@ -251,7 +255,18 @@ def test_dump_is_retryable_and_never_overwrites(tmp_path, monkeypatch):
         result.dump(tmp_path)
 
 
-def test_cli_selects_v2_1_before_loading_weights(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ([], "biohub/ESMFold2.1"),
+        (["--weights", "standard"], "biohub/ESMFold2.1"),
+        (["--weights", "v2_1"], "biohub/ESMFold2.1"),
+        (["--weights", "v2_0"], "biohub/ESMFold2"),
+    ],
+)
+def test_cli_selects_checkpoint_before_loading(
+    tmp_path, monkeypatch, options, expected
+):
     typer_testing = pytest.importorskip("typer.testing")
     pytest.importorskip("esm.models.esmfold2.model")
     from esmfold2_atomworks import paths
@@ -260,7 +275,11 @@ def test_cli_selects_v2_1_before_loading_weights(tmp_path, monkeypatch):
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(
-        paths, "ESMFOLD2_WEIGHTS", paths.ESMFold2Weights(v2_1=tmp_path / "ESMFold2.1")
+        paths,
+        "ESMFOLD2_WEIGHTS",
+        paths.ESMFold2Weights(
+            standard=tmp_path / "ESMFold2.1", v2_0=tmp_path / "ESMFold2"
+        ),
     )
 
     class BeforeLoad(Exception):
@@ -271,7 +290,7 @@ def test_cli_selects_v2_1_before_loading_weights(tmp_path, monkeypatch):
 
     monkeypatch.setattr(esmfold2, "snapshot_dir", stop)
     result = typer_testing.CliRunner().invoke(
-        app, ["fold", "example.cif", "--weights", "v2_1", "--device", "cpu"]
+        app, ["fold", "example.cif", *options, "--device", "cpu"]
     )
     assert isinstance(result.exception, BeforeLoad)
-    assert result.exception.args == ("biohub/ESMFold2.1",)
+    assert result.exception.args == (expected,)

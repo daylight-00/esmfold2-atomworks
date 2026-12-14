@@ -411,11 +411,8 @@ def _observed_execution() -> dict[str, Any]:
 class FoldingConfig:
     """Inference-time knobs, mirroring the SDK's ``FoldingConfig``.
 
-    ``num_loops=None`` means the checkpoint's own ``config.num_loops``, which
-    is what the model uses when it is given no count -- and the checkpoints
-    disagree: 3 in revision ``e1e189d0`` of ``biohub/ESMFold2``, 20 in ``69869f73``
-    (docs/04). A fixed default here would silently override
-    whichever of them is loaded. Set it to pin a schedule.
+    ``num_loops=None`` uses the loaded checkpoint's ``config.num_loops``.
+    Set it explicitly to pin a schedule.
     """
 
     num_loops: int | None = None

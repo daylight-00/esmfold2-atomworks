@@ -1,16 +1,7 @@
-"""The artifact record behind the published results is complete and consistent.
-
-``reproducibility/ARTIFACTS.lock`` pins what the reference runs read -- the
-checkpoint, the ESMC backbone paired with it, the CCD pickle -- and
-``checkpoint_equivalence.json``, written by ``scripts/compare_checkpoints.py``,
-is the evidence for any statement about the re-published checkpoint. These
-check the record's form and that the two agree with each other; they need no
-weights. The last one checks where a model says its CCD pickle came from.
-"""
+"""Check the reference artifact manifest and the source of the shared CCD."""
 
 from __future__ import annotations
 
-import json
 import re
 
 import pytest
@@ -18,7 +9,6 @@ import pytest
 from esmfold2_atomworks import paths
 
 LOCK = paths.REPO_ROOT / "reproducibility" / "ARTIFACTS.lock"
-EQUIVALENCE = paths.REPO_ROOT / "reproducibility" / "checkpoint_equivalence.json"
 
 SHA256 = re.compile(r"[0-9a-f]{64}")
 GIT_SHA1 = re.compile(r"git-sha1:[0-9a-f]{40}")
@@ -35,7 +25,7 @@ def lock():
 
 @pytest.mark.offline
 def test_every_artifact_is_pinned_by_revision_and_digest(lock):
-    assert set(lock) == {"esmfold2", "esmc", "ccd"}
+    assert set(lock) == {"esmfold2", "ccd"}
     for name, entry in lock.items():
         assert entry["repo"].startswith("biohub/"), name
         assert REVISION.fullmatch(entry["revision"]), name
@@ -43,28 +33,15 @@ def test_every_artifact_is_pinned_by_revision_and_digest(lock):
         assert files, f"{name} pins no file"
         for key, digest in files.items():
             assert SHA256.fullmatch(digest) or GIT_SHA1.fullmatch(digest), (name, key)
-    # The weights themselves, not only their configs.
-    assert SHA256.fullmatch(lock["esmfold2"]["model.safetensors"])
-    shards = [k for k in lock["esmc"] if k.endswith(".safetensors")]
-    assert len(shards) == 6
-
-
-@pytest.mark.offline
-def test_the_equivalence_record_compares_against_the_pinned_reference(lock):
-    if not EQUIVALENCE.is_file():
-        pytest.skip("checkpoint_equivalence.json ships with the repository")
-    record = json.loads(EQUIVALENCE.read_text())
-    reference = record["reference"]
-    assert reference["repo"] == lock["esmfold2"]["repo"]
-    assert reference["revision"] == lock["esmfold2"]["revision"]
-    assert reference["esmc"]["repo"] == lock["esmc"]["repo"]
-    assert reference["esmc"]["revision"] == lock["esmc"]["revision"]
-    assert record["candidate"]["esmc"] == "bundled"
-    # What docs/04 states rests on exactly this.
-    assert record["same_weights"] is True
-    for part in ("trunk", "esmc"):
-        assert record[part]["differ"] == [], part
-        assert record[part]["compared"] == record[part]["identical"] > 0, part
+    weights = lock["esmfold2"]
+    assert weights["repo"] == paths.HUB_IDS["standard"] == "biohub/ESMFold2.1"
+    assert weights["layout"] == "bundled"
+    assert GIT_SHA1.fullmatch(weights["config.json"])
+    assert GIT_SHA1.fullmatch(weights["model.safetensors.index.json"])
+    for index in range(1, 7):
+        assert SHA256.fullmatch(weights[f"model-{index:05d}-of-00006.safetensors"])
+    assert lock["ccd"]["repo"] == "biohub/ESMFold2"
+    assert SHA256.fullmatch(lock["ccd"]["ccd.pkl"])
 
 
 def test_the_ccd_source_follows_esms_order(tmp_path, monkeypatch):

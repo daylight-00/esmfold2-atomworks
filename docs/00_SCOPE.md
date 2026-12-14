@@ -20,11 +20,9 @@ AtomWorks structure  ─F─>  StructurePredictionInput  ──>  ESMFold2's own
 ESMFold2(I_native)  ==  ESMFold2(F(A_AtomWorks))
 ```
 
-The equality is exact for the features, and for the outputs under deterministic
-kernels ([02_PARITY.md](02_PARITY.md)). That milestone is **met**. It involves no
-training framework, and neither does the rest of the core: the adapter and its
-reverse, the AtomWorks data pipeline, the supervision labels, the model
-wrapper, the inference engine and the CLI.
+[Feature parity](02_PARITY.md) is exact on the reference fixtures. The GPU
+suite checks outputs separately under deterministic kernels. The core adapter,
+pipeline, labels, model wrapper, inference engine and CLI run without Foundry.
 
 Foundry is one supported integration on top of that core: training,
 configuration and checkpointing on Foundry's trainer, without changing the

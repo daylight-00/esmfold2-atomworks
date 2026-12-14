@@ -47,7 +47,7 @@ def fold(
     out_dir: Path = typer.Option(Path("runs/fold"), help="Where to write results."),
     weights: str | None = typer.Option(
         None,
-        help="Weight directory, HF repo ID, or standard (default), v2_1, fast, experimental.",
+        help="Weight directory, HF repo ID, or standard (ESMFold2.1, default), v2_1, v2_0, fast, experimental.",
     ),
     num_loops: int | None = typer.Option(
         None, help="Trunk recycle count; default: the checkpoint's own."

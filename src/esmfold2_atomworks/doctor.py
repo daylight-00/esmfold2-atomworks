@@ -191,15 +191,17 @@ def check_weights() -> bool:
     """
     print("weights")
     for name in paths.HUB_IDS:
-        local = getattr(paths.ESMFOLD2_WEIGHTS, name)
+        if name == "v2_1":  # displayed with its standard alias
+            continue
         resolved = paths.ESMFOLD2_WEIGHTS.resolve(name)
-        if local.is_dir():
-            detail = f"local mirror; {_esmc_detail(local)}"
+        if isinstance(resolved, Path):
+            detail = f"local mirror; {_esmc_detail(resolved)}"
         else:
             detail = "will download from the Hub"
-        _check(f"{name:12s} {resolved}", True, detail)
+        label = "standard/v2_1" if name == "standard" else name
+        _check(f"{label:14s} {resolved}", True, detail)
     source, detail = _ccd_source()
-    _check(f"{'ccd':12s} {source}", True, detail)
+    _check(f"{'ccd':14s} {source}", True, detail)
     return True
 
 

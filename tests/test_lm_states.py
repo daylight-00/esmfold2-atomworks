@@ -217,7 +217,9 @@ def _published_shim():
     torch = pytest.importorskip("torch")
     layers = pytest.importorskip("esm.models.esmfold2.layers")
     safetensors = pytest.importorskip("safetensors")
-    for flavour in ("experimental", "standard"):
+    from esm.models.esmfold2.hf_checkpoint import to_native_key
+
+    for flavour in ("standard", "experimental", "v2_0"):
         directory = getattr(paths.ESMFOLD2_WEIGHTS, flavour)
         state = {}
         for shard in (
@@ -226,9 +228,9 @@ def _published_shim():
             with safetensors.safe_open(str(shard), "pt") as handle:
                 for key in handle.keys():  # noqa: SIM118 -- a safetensors handle, not a dict
                     if key.startswith("language_model."):
-                        state[key.removeprefix("language_model.")] = handle.get_tensor(
-                            key
-                        )
+                        # Published shards may use the Transformers layout.
+                        native = to_native_key(key).removeprefix("language_model.")
+                        state[native] = handle.get_tensor(key)
         if state:
             d_model = state["base_z_linear.0.weight"].shape[0]
             d_z = state["base_z_linear.1.weight"].shape[0]

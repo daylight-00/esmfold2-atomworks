@@ -1,30 +1,16 @@
 # The reference environment
 
-The environment the suite and the GPU parity checks are run in — kept here so
-they can be reproduced, not because the package needs it. To *use* the
-package, `pip install -e .` in the repository root is enough; see
-[docs/04](../docs/04_ENVIRONMENT.md).
-
-| | |
-|---|---|
-| interpreter | CPython 3.14.6, linux x86_64 |
-| torch | 2.14.0, CUDA 13.2 |
-| atomworks | the package, `atomworks[ml]==3.1.0` with `biotite==2.0.0`, pinned in [`uv.lock`](uv.lock) |
-| esm, foundry | source trees at the revisions in [`UPSTREAM.lock`](UPSTREAM.lock), on `PYTHONPATH`; the esm revision is the 3.5.0 release |
-| model artifacts | the checkpoint, its ESMC backbone and the CCD pickle, by revision and digest, in [`ARTIFACTS.lock`](ARTIFACTS.lock) |
-| everything else | [`pyproject.toml`](pyproject.toml) pins what the trees and the package import; [`uv.lock`](uv.lock) pins the rest — 183 packages, each at the version that environment had |
-
-An additional CPU check used [esm 3.5.1](https://github.com/Biohub/esm/tree/0e49787c701f63416d39b0007a2ee4269e740620)
-on `PYTHONPATH`, Python 3.14.5, torch 2.15.0 and AtomWorks 3.1.2.
-It covers the adapter and checkpoint selection. GPU parity results apply
-only to the original artifacts above.
+The reference setup uses Python 3.14 and the packages in [uv.lock](uv.lock).
+[UPSTREAM.lock](UPSTREAM.lock) selects the esm 3.5.1 and optional Foundry
+source trees. [ARTIFACTS.lock](ARTIFACTS.lock) identifies the ESMFold2.1
+checkpoint and shared CCD.
 
 ## Rebuilding it
 
 ```bash
 # Run from the esmfold2-atomworks repository root.
 git clone https://github.com/Biohub/esm ../esm
-git -C ../esm checkout 42fc6babbfe4
+git -C ../esm checkout 0e49787c701f
 
 # Test structures for the full suite. The Python code comes from the package.
 git clone https://github.com/RosettaCommons/atomworks ../atomworks
@@ -44,22 +30,10 @@ environment.
 
 ## Why esm and foundry are source trees, and atomworks is not
 
-esm 3.5.0 requires `biotite<2`, while AtomWorks 3.1 pins 2.0.0. rc-foundry
+esm 3.5.1 requires `biotite<2`, while AtomWorks 3.1 pins 2.0.0. rc-foundry
 0.2.0 requires Python 3.12. To use both source trees on Python 3.14,
 `env.sh` adds them to `PYTHONPATH` and `pyproject.toml` lists their runtime
 dependencies alongside the adapter's.
-
-AtomWorks 3.1 asks for nothing that pulls the environment back — it pins
-`biotite==2.0.0`, which has cp314 wheels — so it is installed, and its own
-requirements are in the lock. Two consequences:
-
-- **`biotite` is held by atomworks to 2.0.0.** Do not move it: AtomWorks patches
-  biotite internals, and it refuses another version at import. Moving from
-  AtomWorks 3.0.4 to 3.1.0 changed only these two packages in the lock.
-- **atomworks 3.0 raised a few floors**: `urllib3>=2.8` (the lock moved it from
-  2.7.0), `pyarrow>=23.0.1`, and its `ml` extra brings `numba` and `llvmlite`,
-  which the pipelines' MSA loader needs. `hydride`, which 2.2.1 required, is no
-  longer in the environment.
 
 ## `DESIGN_ROOT` is discovered, never hardcoded
 
@@ -69,56 +43,18 @@ find a directory holding `esm/` and `atomworks/` checkouts. A fixed
 Set `DESIGN_ROOT` explicitly when they live elsewhere, and `EF_VENV` to use an
 existing environment instead of the one `uv sync` builds.
 
-## `UPSTREAM.lock`
+## Upstream checks
 
-esm and foundry come from `PYTHONPATH`, so nothing else records *which* revision
-produced a result — and exact parity raises the bar for that well above an
-ordinary wrapper's. `UPSTREAM.lock` records the commit and version of each tree,
-and the release of the atomworks package. It sits beside `pyproject.toml` and
-`uv.lock` because the three define the environment together, and `doctor`
-compares against it:
+`python -m esmfold2_atomworks.doctor` compares source revisions and installed
+package versions to `UPSTREAM.lock`. It reports drift without enforcing pins.
 
-```
-upstream revisions
-  [ok  ] esm        42fc6babbfe4: matches lock (3.5.0)
-  [ok  ] atomworks  package 3.1.0: matches locked version (3.1.0)
-  [ok  ] foundry    e9b7f0f763a7: matches lock (0.2.1.dev28)
-```
+## Model artifacts
 
-Drift is **reported, never enforced**: the adapter is deliberately
-version-tolerant, so a newer upstream is something to re-verify and re-pin, not
-something to refuse. In an ordinary install `doctor` compares the installed
-packages' versions instead.
+Feature parity needs only the CCD at `$EF_MODELS/ESMFold2/ccd.pkl`.
+For GPU comparisons, place the configuration, index and six shards from
+the locked revision in `$EF_MODELS/ESMFold2.1/`. The backbone is bundled.
+The lock records reference files. Normal loading follows
+[checkpoint selection](../docs/04_ENVIRONMENT.md#checkpoint-selection).
 
-## `ARTIFACTS.lock`
-
-What the code read, as `UPSTREAM.lock` is the code. Feature parity needs only
-the CCD pickle -- it passes two inputs through the same featurizer and involves
-no weights; the GPU output-parity numbers need a checkpoint with the pinned
-weights (the reference checkpoint, or the bundled revision recorded in
-`checkpoint_equivalence.json`), the ESMC backbone for the separate layout, and
-the CCD pickle. A Hub repository can be re-published under the same name, so
-each entry names a revision and a digest per file.
-[`scripts/compare_checkpoints.py`](../scripts/compare_checkpoints.py) compares a
-checkpoint with the pinned one, and
-[`checkpoint_equivalence.json`](checkpoint_equivalence.json) is its record for
-the bundled `biohub/ESMFold2`.
-
-## `output_parity.json`
-
-The measurement behind the output-parity tables in
-[docs/02](../docs/02_PARITY.md), written by
-[`scripts/measure_output_parity.py`](../scripts/measure_output_parity.py): every
-fixture and schedule folded in both execution modes, with the checkpoint (by
-repo and revision), the device, the software stack and the commit it ran at.
-The GPU suite gates the short schedule on every run; this record holds what is
-too slow to gate -- the checkpoint's own schedule, the scatter, the wall time --
-so that the numbers can be regenerated rather than taken on trust.
-
-It was made in this environment, at commit `e865d01` with the revisions above,
-and says so in its own `upstream_lock` field.
-
-## Optional accelerators
-
-The optional accelerators `flash-attn` and `transformer-engine` were not
-installed for the reference run. ESMFold2 used torch SDPA.
+[Output parity](../docs/02_PARITY.md#output-parity) is measured separately
+for each checkpoint and execution environment.

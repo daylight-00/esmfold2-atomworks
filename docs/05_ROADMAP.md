@@ -9,11 +9,7 @@ upstream, and what remains; it is not a research plan.
 
 - **AtomWorks → ESMFold2 adapter**, with exact feature parity against frozen
   reference inputs ([02_PARITY.md](02_PARITY.md)).
-- **Output parity on a GPU**, exact under deterministic kernels, with the
-  non-deterministic scatter characterized separately.
-- **esm 3.5.0** in an ordinary install (with AtomWorks 3.0.4) and as the
-  reference environment's source tree (with AtomWorks 3.1.0), verified on CPU,
-  the reference environment also on GPU.
+- **ESMFold2.1** selected by default, with CPU feature checks against esm 3.5.1.
 - **Inference**: engine, CLI, configs, AtomWorks round trip — atoms, names,
   chains and bonds ([01](01_ADAPTER.md), "The bond list of the returned
   structure").
@@ -44,8 +40,8 @@ upstream, and what remains; it is not a research plan.
 
 ## Ongoing validation
 
-Inference is complete for the scope above; what follows has no natural end, so
-it is validation that continues rather than a missing piece.
+**ESMFold2.1 output parity.** Verify the [GPU comparison](02_PARITY.md#output-parity)
+with the bundled checkpoint in `reproducibility/ARTIFACTS.lock`.
 
 **Corpus coverage.** `esmfold2-atomworks parity <dir>/*.cif` over a larger set,
 to enumerate the chain types and ligands the adapter cannot yet express. The

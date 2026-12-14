@@ -194,7 +194,10 @@ sample and names none; a sample index belongs to the output. A record that
 already holds an `esmfold2.*` key raises, so one reused from an earlier call
 cannot mix two calls' entries. The engine writes both halves into each
 output's JSON, with the sample index when there are several, so a prediction
-can be read without the run that made it.
+can be read without the run that made it. In the JSON, `dump()` replaces local
+checkpoint, ESMC, CCD and parser cache paths with `<local>`. Hub IDs, revisions
+and digests are retained. In memory, `provenance()` and `output.metadata`
+keep the original paths.
 
 ## Pipeline
 

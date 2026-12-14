@@ -12,12 +12,31 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self
 
-from esmfold2_atomworks.model.esmfold2 import AtomWorksESMFold2, FoldingConfig
+from esmfold2_atomworks.model.esmfold2 import (
+    AtomWorksESMFold2,
+    FoldingConfig,
+    _local_artifacts,
+)
 
 if TYPE_CHECKING:
     from biotite.structure import AtomArray
 
 __all__ = ["ESMFold2InferenceEngine", "ESMFold2Output"]
+
+
+def _archive_metadata(metadata: dict[str, Any]) -> dict[str, Any]:
+    """Replace local model and parser paths only in the saved record."""
+    record = metadata.copy()
+    for key in _local_artifacts(metadata):
+        record[key] = "<local>"
+    config = metadata.get("atomworks.parse_config")
+    if isinstance(config, dict):
+        saved = config.copy()
+        for key in ("cache_dir", "ccd_mirror_path"):
+            if saved.get(key) is not None:
+                saved[key] = "<local>"
+        record["atomworks.parse_config"] = saved
+    return record
 
 
 @dataclass
@@ -33,7 +52,7 @@ class ESMFold2Output:
     example_id: str = "pred"
 
     def dump(self, out_dir: str | Path, verbose: bool = True) -> Path:
-        """Write ``<example_id>.cif`` and ``<example_id>.json``."""
+        """Write CIF and JSON, replacing local model and parser paths in JSON."""
         import json
 
         from atomworks.io.utils.io_utils import to_cif_file
@@ -49,7 +68,12 @@ class ESMFold2Output:
             atoms.bonds = BondList(atoms.array_length())
         to_cif_file(atoms, structure_path)
         (out_dir / f"{self.example_id}.json").write_text(
-            json.dumps(self.metadata, indent=2, sort_keys=True, default=float)
+            json.dumps(
+                _archive_metadata(self.metadata),
+                indent=2,
+                sort_keys=True,
+                default=float,
+            )
         )
         if verbose:
             print(f"wrote {structure_path}")

@@ -17,20 +17,21 @@ package, `pip install -e .` in the repository root is enough; see
 ## Rebuilding it
 
 ```bash
-# esm and foundry, as siblings of this repository, at the revisions in UPSTREAM.lock
-git clone https://github.com/Biohub/esm
-git clone https://github.com/RosettaCommons/foundry      # only for the Foundry integration
-#   then `git -C <tree> checkout <commit>` for each commit recorded there
+# Run from the esmfold2-atomworks repository root.
+git clone https://github.com/Biohub/esm ../esm
+git -C ../esm checkout 42fc6babbfe4
 
-# optional: AtomWorks' test structures (the corpus survey, the two AF3-derived
-# cases and the 1wym MSA case skip without them); any revision, the code comes
-# from the package
-git clone https://github.com/RosettaCommons/atomworks
+# Test structures for the full suite. The Python code comes from the package.
+git clone https://github.com/RosettaCommons/atomworks ../atomworks
 
-uv sync --project reproducibility    # builds reproducibility/.venv from uv.lock
-source reproducibility/env.sh        # puts esm, foundry and ../src on PYTHONPATH
-python -m esmfold2_atomworks.doctor  # upstreams, revisions against the lock, a real parity check
-pytest -q                            # the full suite, Foundry contract tests included
+# Optional Foundry integration
+git clone https://github.com/RosettaCommons/foundry ../foundry
+git -C ../foundry checkout e9b7f0f763a7
+
+uv sync --project reproducibility --locked
+source reproducibility/env.sh
+python -m esmfold2_atomworks.doctor
+python -m pytest -q
 ```
 
 `scripts/parity_gpu.sbatch` runs the GPU output-parity check in the same
@@ -38,14 +39,10 @@ environment.
 
 ## Why esm and foundry are source trees, and atomworks is not
 
-The package declares `esm` and `atomworks` as ordinary dependencies, and a
-resolver honours their own pins. This environment is newer than esm's: every
-esm release requires `biotite<2`, and AtomWorks 3.1 pins 2.0.0. rc-foundry
-supports Python 3.12 only, and this one is 3.14. Installing them as packages would pull the
-environment back, so they are consumed as source, and `pyproject.toml` here lists
-the union of their runtime imports — plus the package's own — instead of the
-upstreams themselves. When a tree grows a new import, add it to the matching
-group; do not add the tree.
+esm 3.5.0 requires `biotite<2`, while AtomWorks 3.1 pins 2.0.0. rc-foundry
+0.2.0 requires Python 3.12. To use both source trees on Python 3.14,
+`env.sh` adds them to `PYTHONPATH` and `pyproject.toml` lists their runtime
+dependencies alongside the adapter's.
 
 AtomWorks 3.1 asks for nothing that pulls the environment back — it pins
 `biotite==2.0.0`, which has cp314 wheels — so it is installed, and its own
@@ -116,10 +113,7 @@ so that the numbers can be regenerated rather than taken on trust.
 It was made in this environment, at commit `e865d01` with the revisions above,
 and says so in its own `upstream_lock` field.
 
-## Not part of it
+## Optional accelerators
 
 The optional accelerators `flash-attn` and `transformer-engine` were not
-installed for the reference run; ESMFold2 runs without them via torch SDPA. Both
-compile from source — cap the build (`MAX_JOBS=8`), because an uncapped
-parallel compile will exhaust a shared machine — and the prebuilt `flash-attn`
-cp314 wheel is ABI-incompatible with torch 2.14.
+installed for the reference run. ESMFold2 used torch SDPA.

@@ -7,6 +7,7 @@ itself is replaced, so no weights or GPU are involved.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -46,6 +47,100 @@ def test_dump_writes_a_structure_that_has_no_bond_list(tmp_path):
     written = get_structure(CIFFile.read(path), model=1)
     assert written.array_length() == 6
     assert output.atom_array.bonds is None, "dump must not change the output"
+
+
+def test_dump_redacts_only_local_paths_and_leaves_metadata_intact(tmp_path):
+    from esmfold2_atomworks.inference.engine import ESMFold2Output
+
+    metadata = {
+        "esmfold2.weights": "private/checkpoint",
+        "esmfold2.weights_resolved": "private/checkpoint",
+        "esmfold2.checkpoint.repo": "biohub/ESMFold2",
+        "esmfold2.checkpoint.revision": "69869f73",
+        "esmfold2.checkpoint.config_sha256": "a" * 64,
+        "esmfold2.esmc": str(tmp_path / "private-backbone"),
+        "esmfold2.ccd": "private/ccd.pkl",
+        "atomworks.parse_config": {
+            "ccd_mirror_path": "private/mirror",
+            "cache_dir": str(tmp_path / "private-cache"),
+            "altloc": "first",
+        },
+    }
+    original = json.dumps(metadata)
+    output = ESMFold2Output(_output_structure(), metadata)
+    output.dump(tmp_path, verbose=False)
+    assert json.dumps(output.metadata) == original
+    saved = json.loads((tmp_path / "pred.json").read_text())
+    assert saved == metadata | {
+        "esmfold2.weights": "<local>",
+        "esmfold2.weights_resolved": "<local>",
+        "esmfold2.esmc": "<local>",
+        "esmfold2.ccd": "<local>",
+        "atomworks.parse_config": {
+            "ccd_mirror_path": "<local>",
+            "cache_dir": "<local>",
+            "altloc": "first",
+        },
+    }
+
+
+def test_missing_checkpoint_does_not_leak_its_path_as_a_repo():
+    from esmfold2_atomworks.inference.engine import _archive_metadata
+
+    record = _archive_metadata(
+        {
+            "esmfold2.weights": "./private/model",
+            "esmfold2.weights_resolved": "private/model",
+            "esmfold2.checkpoint.repo": "./private/model",
+            "esmfold2.checkpoint.versioning": "unresolved",
+        }
+    )
+    assert "private" not in json.dumps(record)
+    assert record["esmfold2.checkpoint.versioning"] == "unresolved"
+
+
+@pytest.mark.parametrize("esmc", ["bundled", "none"])
+def test_dump_keeps_hub_identifiers_and_source_descriptions(tmp_path, esmc):
+    from esmfold2_atomworks.inference.engine import ESMFold2Output
+
+    metadata = {
+        "esmfold2.weights": "biohub/ESMFold2",
+        "esmfold2.weights_resolved": str(tmp_path),
+        "esmfold2.checkpoint.repo": "biohub/ESMFold2",
+        "esmfold2.esmc": esmc,
+        "esmfold2.ccd": "biohub/ESMFold2 ccd.pkl, the Hub's latest revision",
+        "atomworks.parse_config": "default",
+    }
+    ESMFold2Output(_output_structure(), metadata).dump(tmp_path, verbose=False)
+    saved = json.loads((tmp_path / "pred.json").read_text())
+    assert saved == metadata | {"esmfold2.weights_resolved": "<local>"}
+
+
+def test_parity_records_identities_for_relative_paths_and_hides_missing_ones(
+    tmp_path, monkeypatch
+):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    from measure_output_parity import _provenance
+
+    monkeypatch.chdir(tmp_path)
+    snapshot = Path("models--biohub--ESMFold2/snapshots/69869f73")
+    snapshot.mkdir(parents=True)
+    (snapshot / "ccd.pkl").touch()
+    record = _provenance(
+        {
+            "esmfold2.weights": str(snapshot),
+            "esmfold2.weights_resolved": str(snapshot),
+            "esmfold2.ccd": str(snapshot / "ccd.pkl"),
+            "esmfold2.esmc": str(tmp_path / "gone"),
+            "esmfold2.device": "cpu",
+        }
+    )
+    assert "esmfold2.weights" not in record
+    assert record["esmfold2.weights_resolved"]["repo"] == "biohub/ESMFold2"
+    assert record["esmfold2.ccd"]["revision"] == "69869f73"
+    assert record["esmfold2.ccd"]["file"] == "ccd.pkl"
+    assert record["esmfold2.esmc"] == "<local>"
+    assert record["esmfold2.device"] == "cpu"
 
 
 def test_a_path_is_parsed_with_the_given_configuration(monkeypatch, tmp_path):

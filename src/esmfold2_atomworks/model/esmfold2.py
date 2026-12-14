@@ -130,6 +130,10 @@ class MissingLanguageModelError(RuntimeError):
     """
 
 
+_CCD_UNKNOWN = "unknown: loaded before this model, from a source esm does not record"
+_CCD_HUB = "biohub/ESMFold2 ccd.pkl, the Hub's latest revision"
+
+
 def ccd_source(ccd_cache: Any) -> str:
     """Where esm reads the CCD pickle for a builder given ``ccd_cache``.
 
@@ -148,10 +152,39 @@ def ccd_source(ccd_cache: Any) -> str:
     if captured is not None and Path(captured).exists():
         return str(captured)
     if getattr(conformers, "_CCD_MOLECULES", None) is not None:
-        return "unknown: loaded before this model, from a source esm does not record"
+        return _CCD_UNKNOWN
     if ccd_cache is not None:
         return str(Path(ccd_cache) / "ccd.pkl")
-    return "biohub/ESMFold2 ccd.pkl, the Hub's latest revision"
+    return _CCD_HUB
+
+
+def _local_artifacts(record: dict[str, Any]) -> dict[str, Path]:
+    """Identify local model paths even if relative or no longer on disk."""
+    local = {}
+    weights = record.get("esmfold2.weights")
+    resolved = record.get("esmfold2.weights_resolved")
+    repo = record.get("esmfold2.checkpoint.repo")
+    if resolved:
+        local["esmfold2.weights_resolved"] = Path(resolved)
+    # A Hub request resolves to a different directory. An unresolved local
+    # checkpoint can repeat the requested path in the repo field.
+    hub_id = weights == repo or weights in paths.HUB_IDS.values()
+    if weights and (
+        not hub_id or Path(weights) == local.get("esmfold2.weights_resolved")
+    ):
+        local["esmfold2.weights"] = Path(weights)
+        if (
+            repo == weights
+            and record.get("esmfold2.checkpoint.versioning") == "unresolved"
+        ):
+            local["esmfold2.checkpoint.repo"] = Path(weights)
+    esmc = record.get("esmfold2.esmc")
+    if esmc and esmc not in ("bundled", "none"):
+        local["esmfold2.esmc"] = Path(esmc)
+    ccd = record.get("esmfold2.ccd")
+    if ccd and ccd not in (_CCD_UNKNOWN, _CCD_HUB):
+        local["esmfold2.ccd"] = Path(ccd)
+    return local
 
 
 def _bundles_esmc(config: Any) -> bool:

@@ -5,7 +5,7 @@
 #
 # esm and foundry are not listed. Here they are source trees at the revisions
 # recorded in UPSTREAM.lock, put on PYTHONPATH by env.sh, because their package
-# metadata would pull this environment back: every esm release requires
+# metadata would pull this environment back: esm 3.5.0 requires
 # biotite<2, and atomworks 3.1 pins biotite==2.0.0. (Foundry's own pins conflict
 # with nothing here, but it depends on atomworks.)
 # atomworks is a package, pinned below with its `ml` extra (numba). What else is

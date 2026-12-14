@@ -122,8 +122,7 @@ The suite and the GPU parity checks also run in a pinned reference environment:
 Python 3.14, torch 2.14, atomworks as a package, and esm and foundry as source
 trees at the revisions in `reproducibility/UPSTREAM.lock`.
 [`reproducibility/`](reproducibility/README.md) defines it
-(`uv sync --project reproducibility`, then `source reproducibility/env.sh`). It is
-not needed for ordinary use.
+(`uv sync --project reproducibility --locked`, then `source reproducibility/env.sh`).
 
 ## License
 

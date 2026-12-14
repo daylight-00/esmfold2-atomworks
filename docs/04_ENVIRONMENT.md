@@ -9,13 +9,12 @@ versions the suite has run against are in the table below. Two of those pins
 constrain the interpreter:
 
 - atomworks 3.0 pins `biotite==1.6.0` and needs CPython 3.11 or later; 3.1 pins
-  `biotite==2.0.0` and needs 3.12. Every esm release requires `biotite<2`, so a
-  resolver pairs esm with atomworks 3.0, and atomworks 3.1 runs with esm only as
-  a source tree, as in the reference environment. The `ml` extra, which the
+  `biotite==2.0.0` and needs 3.12. esm 3.5.0 requires `biotite<2`, so the
+  ordinary install pairs it with atomworks 3.0. The reference environment
+  uses esm from source with atomworks 3.1. The `ml` extra, which the
   pipelines and AtomWorks' MSA loader use, brings `numba`.
-- rc-foundry supports Python 3.12 only, and so does the `foundry` extra. The
-  extra is held below 1.0: rc-foundry 1.0, on GitHub and not on PyPI, removed the
-  `foundry` package whose `FabricTrainer` the trainer subclasses.
+- rc-foundry 0.2.0 requires Python 3.12. The `foundry` extra stays below 1.0
+  because 1.0 removed the `foundry` package that provides `FabricTrainer`.
 
 `.python-version` therefore selects 3.12 for `uv sync`.
 
@@ -65,9 +64,7 @@ Two things about esm 3.4 worth knowing:
 - `esm.models.esmfold2.__init__` imports the whole model stack eagerly, which
   pulls in `huggingface_hub`, `safetensors` and `accelerate`, so importing any
   module of that package loads it.
-- esm 3.4 pins `torch>=2.11,<2.12`, which is why an ordinary install gets
-  torch 2.11. The reference environment runs 2.14 by consuming esm as a source
-  tree instead.
+- esm 3.4 pins `torch>=2.11,<2.12`. The environments above use esm 3.5.0.
 
 Weights come from a local mirror if one exists at `$EF_MODELS/ESMFold2`, and
 otherwise from the Hub id `biohub/ESMFold2`, downloaded on first use
@@ -191,15 +188,15 @@ a deliberate property, not a coincidence: see [02_PARITY.md](02_PARITY.md).
   Read it only for polymers; this repo does.
 - **Optional accelerators compile from source.** `flash-attn` and
   `transformer-engine` are not dependencies; ESMFold2 runs without them via
-  torch SDPA. If you install them, cap the build (`MAX_JOBS=8`) — an uncapped
-  parallel compile will exhaust a shared machine.
+  torch SDPA. For source builds, set the parallelism to fit available memory
+  (for example, `MAX_JOBS=8`).
 
 ## GPU
 
-Folding and output parity are meant for a GPU (`--device cpu` works, slowly);
-`scripts/parity_gpu.sbatch` is a Slurm template for the GPU tests (set the
-partition and resource flags for your site). It runs in the reference
-environment. Everything else in this repository runs on CPU.
+Folding supports `--device cpu`, though a GPU is recommended. The GPU tests,
+`scripts/measure_output_parity.py` and `scripts/smoke_training_step.py` require
+CUDA. `scripts/parity_gpu.sbatch` runs the GPU tests in the reference
+environment. Set the partition and resource flags for your Slurm cluster.
 
 ## Environment variables
 

@@ -72,18 +72,21 @@ def _timed(model: Any, spi: Any, config: Any) -> tuple[Any, float]:
     return result, time.perf_counter() - start
 
 
-def _located(value: str, identity: Any) -> Any:
-    """A provenance value, with a local path replaced by what it identifies.
+def _provenance(record: dict[str, str]) -> dict[str, Any]:
+    """Record artifact identities where available, without local paths."""
+    from esmfold2_atomworks.model.esmfold2 import _local_artifacts
+    from esmfold2_atomworks.paths import checkpoint_identity
 
-    A path names a directory on one machine; the record names the Hub repo and
-    revision it holds (and the file within it), as the checkpoint entry does.
-    """
-    path = Path(value)
-    if not path.is_absolute() or not path.exists():
-        return value
-    if path.is_file():
-        return {**identity(path.parent), "file": path.name}
-    return identity(path)
+    saved: dict[str, Any] = record.copy()
+    for key, path in _local_artifacts(record).items():
+        if path.is_dir():
+            saved[key] = checkpoint_identity(path)
+        elif path.is_file() and path.name == "ccd.pkl":
+            saved[key] = {**checkpoint_identity(path.parent), "file": path.name}
+        else:
+            saved[key] = "<local>"
+    saved.pop("esmfold2.weights", None)
+    return saved
 
 
 def _dirty(path: Path) -> list[str]:
@@ -135,7 +138,6 @@ def main() -> int:
         return 2
 
     import torch
-    from compare_checkpoints import identity
     from conftest import gold_structure_prediction_input, locate_fixture
 
     from esmfold2_atomworks import paths
@@ -148,14 +150,11 @@ def main() -> int:
 
     model = AtomWorksESMFold2()
     record: dict[str, Any] = {
-        "command": " ".join([Path(sys.argv[0]).name, *sys.argv[1:]]),
-        "checkpoint": identity(Path(model.weights)),
+        "command": 'measure_output_parity.py --json "$OUTPUT_JSON"'
+        + (" --allow-dirty" if args.allow_dirty else ""),
+        "checkpoint": paths.checkpoint_identity(Path(model.weights_resolved)),
         "checkpoint_num_loops": int(model.config.num_loops),
-        "provenance": {
-            key: _located(value, identity)
-            for key, value in model.provenance().items()
-            if key != "esmfold2.weights"
-        },
+        "provenance": _provenance(model.provenance()),
         "device": torch.cuda.get_device_name(model.device),
         "torch": torch.__version__,
         "cuda": torch.version.cuda,

@@ -14,6 +14,11 @@ package, `pip install -e .` in the repository root is enough; see
 | model artifacts | the checkpoint, its ESMC backbone and the CCD pickle, by revision and digest, in [`ARTIFACTS.lock`](ARTIFACTS.lock) |
 | everything else | [`pyproject.toml`](pyproject.toml) pins what the trees and the package import; [`uv.lock`](uv.lock) pins the rest — 183 packages, each at the version that environment had |
 
+An additional CPU check used [esm 3.5.1](https://github.com/Biohub/esm/tree/0e49787c701f63416d39b0007a2ee4269e740620)
+on `PYTHONPATH`, Python 3.14.5, torch 2.15.0 and AtomWorks 3.1.2.
+It covers the adapter and checkpoint selection. GPU parity results apply
+only to the original artifacts above.
+
 ## Rebuilding it
 
 ```bash

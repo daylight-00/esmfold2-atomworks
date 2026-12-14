@@ -249,3 +249,29 @@ def test_dump_is_retryable_and_never_overwrites(tmp_path, monkeypatch):
     result.dump(tmp_path)
     with pytest.raises(FileExistsError):
         result.dump(tmp_path)
+
+
+def test_cli_selects_v2_1_before_loading_weights(tmp_path, monkeypatch):
+    typer_testing = pytest.importorskip("typer.testing")
+    pytest.importorskip("esm.models.esmfold2.model")
+    from esmfold2_atomworks import paths
+    from esmfold2_atomworks.cli import app
+    from esmfold2_atomworks.model import esmfold2
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(
+        paths, "ESMFOLD2_WEIGHTS", paths.ESMFold2Weights(v2_1=tmp_path / "ESMFold2.1")
+    )
+
+    class BeforeLoad(Exception):
+        pass
+
+    def stop(source):
+        raise BeforeLoad(source)
+
+    monkeypatch.setattr(esmfold2, "snapshot_dir", stop)
+    result = typer_testing.CliRunner().invoke(
+        app, ["fold", "example.cif", "--weights", "v2_1", "--device", "cpu"]
+    )
+    assert isinstance(result.exception, BeforeLoad)
+    assert result.exception.args == ("biohub/ESMFold2.1",)

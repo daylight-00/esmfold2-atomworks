@@ -45,7 +45,10 @@ def parity(
 def fold(
     structures: list[Path] = typer.Argument(..., help="Structures to fold."),
     out_dir: Path = typer.Option(Path("runs/fold"), help="Where to write results."),
-    weights: str | None = typer.Option(None, help="Weight directory or HF repo id."),
+    weights: str | None = typer.Option(
+        None,
+        help="Weight directory, HF repo ID, or standard (default), v2_1, fast, experimental.",
+    ),
     num_loops: int | None = typer.Option(
         None, help="Trunk recycle count; default: the checkpoint's own."
     ),

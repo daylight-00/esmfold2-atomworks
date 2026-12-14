@@ -477,14 +477,10 @@ class AtomWorksESMFold2:
         import torch
         from esm.models.esmfold2.processor import ESMFold2InputBuilder
 
-        if weights is None:
-            # A local mirror when there is one, otherwise the Hub id -- so a
-            # fresh clone downloads rather than failing on a missing directory.
-            weights = paths.ESMFOLD2_WEIGHTS.resolve("standard")
         if device is None:
             device = "cuda" if torch.cuda.is_available() else "cpu"
 
-        self.weights = str(weights)
+        self.weights = str(paths.resolve_weights(weights))
         #: The directory the weights were read from: ``weights`` itself when it
         #: is one, otherwise the Hub snapshot it names, resolved before loading
         #: so that the revision that ran is known (``provenance()``).

@@ -68,7 +68,10 @@ Two things about esm 3.4 worth knowing:
 
 Weights come from a local mirror if one exists at `$EF_MODELS/ESMFold2`, and
 otherwise from the Hub id `biohub/ESMFold2`, downloaded on first use
-(`paths.ESMFOLD2_WEIGHTS`; likewise `-Fast` and `-Experimental`).
+(`paths.ESMFOLD2_WEIGHTS`). Select ESMFold2.1 with `--weights v2_1` or
+`AtomWorksESMFold2(weights="v2_1")`. This resolves to
+`$EF_MODELS/ESMFold2.1` or `biohub/ESMFold2.1`. Existing paths take precedence
+over short names (`standard`, `v2_1`, `fast`, `experimental`).
 
 The CCD dictionary (~50k entries, ~9 s) is loaded once per process into
 module-global state in `esm.models.esmfold2.conformers`. It is **not
@@ -203,7 +206,7 @@ environment. Set the partition and resource flags for your Slurm cluster.
 | variable | meaning | default |
 |---|---|---|
 | `DESIGN_ROOT` | directory holding the `esm/` and `atomworks/` checkouts (reference environment; the atomworks one supplies the tests' AtomWorks structures) | discovered by walking up from the repository |
-| `EF_MODELS` | directory of local weight mirrors (`ESMFold2/`, `ESMFold2-Fast/`, `ESMFold2-Experimental/`, `ESMC-6B/`) | `$DESIGN_ROOT/biohub` |
+| `EF_MODELS` | directory of local weight mirrors (`ESMFold2/`, `ESMFold2.1/`, `ESMFold2-Fast/`, `ESMFold2-Experimental/`, `ESMC-6B/`) | `$DESIGN_ROOT/biohub` |
 | `EF_CHECKPOINTS`, `EF_RUNS` | checkpoint and run output directories | `$DESIGN_ROOT/checkpoints`, `<repo>/runs` |
 | `ESMCFOLD_CCD_PATH` | the CCD pickle esm loads; read once at import | `$EF_MODELS/ESMFold2/ccd.pkl` when present, via `reproducibility/env.sh` |
 | `EF_VENV` | environment `reproducibility/env.sh` activates | `reproducibility/.venv` |

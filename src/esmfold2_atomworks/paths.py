@@ -77,6 +77,7 @@ SOURCE_TREES: dict[str, Path] = {
 #: works without any manual staging.
 HUB_IDS: dict[str, str] = {
     "standard": "biohub/ESMFold2",
+    "v2_1": "biohub/ESMFold2.1",
     "fast": "biohub/ESMFold2-Fast",
     "experimental": "biohub/ESMFold2-Experimental",
 }
@@ -95,19 +96,28 @@ class ESMFold2Weights:
     standard: Path = MODELS / "ESMFold2"
     fast: Path = MODELS / "ESMFold2-Fast"
     experimental: Path = MODELS / "ESMFold2-Experimental"
+    v2_1: Path = MODELS / "ESMFold2.1"
 
     def resolve(self, name: str = "standard") -> Path | str:
         """The local directory if present, else the HuggingFace repo id."""
-        try:
-            local: Path = getattr(self, name)
-        except AttributeError:
+        if name not in HUB_IDS:
             raise ValueError(
                 f"unknown ESMFold2 weight set {name!r}; known: {sorted(HUB_IDS)}"
-            ) from None
+            )
+        local: Path = getattr(self, name)
         return local if local.is_dir() else HUB_IDS[name]
 
 
 ESMFOLD2_WEIGHTS = ESMFold2Weights()
+
+
+def resolve_weights(weights: str | Path | None = None) -> Path | str:
+    """Keep the original default and prefer explicit paths over short names."""
+    if weights is None:
+        return ESMFOLD2_WEIGHTS.resolve()
+    if isinstance(weights, str) and weights in HUB_IDS and not Path(weights).exists():
+        return ESMFOLD2_WEIGHTS.resolve(weights)
+    return weights
 
 
 #: The separately stored ESMC backbones a checkpoint may name, by Hub id, and

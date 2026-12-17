@@ -22,7 +22,8 @@ AtomWorks AtomArray ──adapter──> ESMFold2 (unmodified) ──adapter─�
 | **Foundry** (optional) | [Trainer and Hydra configs](docs/06_FOUNDRY_INTEGRATION.md) with a [caller-supplied objective](docs/05_ROADMAP.md) |
 
 [CPU parity checks](docs/02_PARITY.md) compare all 29 feature tensors against
-independently frozen inputs. Output parity requires a separate GPU check.
+independently frozen inputs. [ESMFold2.1 GPU outputs](docs/02_PARITY.md#output-parity)
+matched exactly in all seven deterministic comparisons on an RTX PRO 6000.
 
 ## Quickstart
 

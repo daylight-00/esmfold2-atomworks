@@ -14,8 +14,10 @@ Foundry 1.0 removed the package that provides this interface.
 
 ## CPU checks
 
-The source suite was checked with Python 3.14.5, torch 2.15.0, esm 3.5.1,
-AtomWorks 3.1.2, Biotite 2.0.0 and the pinned Foundry source tree.
+The [reference environment](../reproducibility/README.md) passed 429 CPU tests
+with Python 3.14.11, torch 2.14.0, esm 3.5.1, AtomWorks 3.1.0, Biotite 2.0.0
+and the pinned Foundry source tree. Additional CPU checks used Python 3.14.5,
+torch 2.15.0 and AtomWorks 3.1.2.
 
 Four structures (lysozyme, haemoglobin, a zinc site, selenomethionine) are in
 `tests/data/structures`. What still comes from an AtomWorks checkout beside this
@@ -114,6 +116,11 @@ a deliberate property, not a coincidence: see [02_PARITY.md](02_PARITY.md).
   (for example, `MAX_JOBS=8`).
 
 ## GPU
+
+All 13 GPU tests passed on one NVIDIA RTX PRO 6000 Blackwell Max-Q with
+torch 2.14.0 and CUDA 13.2. The [output comparison](02_PARITY.md#output-parity)
+used ESMFold2.1. The [Foundry smoke test](../reproducibility/training_smoke.json)
+used ESMFold2-Experimental.
 
 Folding supports `--device cpu`, though a GPU is recommended. The GPU tests,
 `scripts/measure_output_parity.py` and `scripts/smoke_training_step.py` require

@@ -1,0 +1,517 @@
+{
+  "cases": [
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "deterministic": true,
+      "fixture": "lysozyme",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        13.65,
+        0.46,
+        0.45
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.10752487182617188,
+        "coord_rmsd": 0.02393626794219017,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 1.5853729248046875,
+        "plddt_max_abs": 0.0037717819213867188,
+        "ptm": 1.6242265701293945e-05
+      },
+      "deterministic": false,
+      "fixture": "lysozyme",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.14479827880859375,
+        "coord_rmsd": 0.025947997346520424,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 2.1872825622558594,
+        "plddt_max_abs": 0.005345731973648071,
+        "ptm": 0.0006101429462432861
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        0.38,
+        0.36,
+        0.36
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "deterministic": true,
+      "fixture": "lysozyme",
+      "num_loops": null,
+      "num_sampling_steps": 100,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "schedule": "checkpoint",
+      "seconds_per_fold": [
+        3.75,
+        3.74,
+        3.73
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.18356066942214966,
+        "coord_rmsd": 0.11799687147140503,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.015638232231140137,
+        "plddt_max_abs": 0.00013816356658935547,
+        "ptm": 7.152557373046875e-07
+      },
+      "deterministic": false,
+      "fixture": "lysozyme",
+      "num_loops": null,
+      "num_sampling_steps": 100,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.10648328065872192,
+        "coord_rmsd": 0.0672510415315628,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.015799343585968018,
+        "plddt_max_abs": 8.881092071533203e-05,
+        "ptm": 5.543231964111328e-06
+      },
+      "schedule": "checkpoint",
+      "seconds_per_fold": [
+        3.09,
+        3.09,
+        2.72
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "deterministic": true,
+      "fixture": "hemoglobin",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        15.35,
+        14.29,
+        14.4
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.3178738057613373,
+        "coord_rmsd": 0.06243610382080078,
+        "distogram_max_abs": 5.5243377685546875,
+        "iptm": 0.000511467456817627,
+        "pae_max_abs": 7.913727283477783,
+        "plddt_max_abs": 0.00912463665008545,
+        "ptm": 0.00020241737365722656
+      },
+      "deterministic": false,
+      "fixture": "hemoglobin",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.33225250244140625,
+        "coord_rmsd": 0.06204627454280853,
+        "distogram_max_abs": 6.4459686279296875,
+        "iptm": 3.9190053939819336e-05,
+        "pae_max_abs": 7.829221248626709,
+        "plddt_max_abs": 0.005570590496063232,
+        "ptm": 0.00015616416931152344
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        12.78,
+        12.88,
+        12.92
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "deterministic": true,
+      "fixture": "hemoglobin",
+      "num_loops": null,
+      "num_sampling_steps": 100,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "schedule": "checkpoint",
+      "seconds_per_fold": [
+        145.43,
+        145.65,
+        145.54
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.2009720802307129,
+        "coord_rmsd": 0.13314613699913025,
+        "distogram_max_abs": 6.973541259765625,
+        "iptm": 0.0003428459167480469,
+        "pae_max_abs": 1.1302680969238281,
+        "plddt_max_abs": 0.001362442970275879,
+        "ptm": 0.00015848875045776367
+      },
+      "deterministic": false,
+      "fixture": "hemoglobin",
+      "num_loops": null,
+      "num_sampling_steps": 100,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.1365957260131836,
+        "coord_rmsd": 0.07557830959558487,
+        "distogram_max_abs": 7.40972900390625,
+        "iptm": 0.00020700693130493164,
+        "pae_max_abs": 1.425656795501709,
+        "plddt_max_abs": 0.0039473772048950195,
+        "ptm": 2.008676528930664e-05
+      },
+      "schedule": "checkpoint",
+      "seconds_per_fold": [
+        129.46,
+        129.47,
+        129.45
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "deterministic": true,
+      "fixture": "modified",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        0.28,
+        0.25,
+        0.25
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.12424659729003906,
+        "coord_rmsd": 0.03584374487400055,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 1.1472463607788086,
+        "plddt_max_abs": 0.0022552311420440674,
+        "ptm": 2.7626752853393555e-05
+      },
+      "deterministic": false,
+      "fixture": "modified",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.08034801483154297,
+        "coord_rmsd": 0.026951489970088005,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.8307723999023438,
+        "plddt_max_abs": 0.002504706382751465,
+        "ptm": 0.00011155009269714355
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        0.21,
+        0.21,
+        0.21
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "deterministic": true,
+      "fixture": "zinc",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        3.01,
+        3.01,
+        3.01
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.1815185546875,
+        "coord_rmsd": 0.04374946281313896,
+        "distogram_max_abs": 4.2007904052734375,
+        "iptm": 0.00033017992973327637,
+        "pae_max_abs": 3.6431875228881836,
+        "plddt_max_abs": 0.006245255470275879,
+        "ptm": 9.161233901977539e-05
+      },
+      "deterministic": false,
+      "fixture": "zinc",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.21904754638671875,
+        "coord_rmsd": 0.04429932311177254,
+        "distogram_max_abs": 3.4869728088378906,
+        "iptm": 0.003013789653778076,
+        "pae_max_abs": 4.530917167663574,
+        "plddt_max_abs": 0.00513303279876709,
+        "ptm": 0.0004437267780303955
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        2.69,
+        2.7,
+        2.7
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "deterministic": true,
+      "fixture": "flavoprotein",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.0,
+        "coord_rmsd": 0.0,
+        "distogram_max_abs": 0.0,
+        "iptm": 0.0,
+        "pae_max_abs": 0.0,
+        "plddt_max_abs": 0.0,
+        "ptm": 0.0
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        14.33,
+        14.17,
+        14.17
+      ]
+    },
+    {
+      "cross": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 1.218571662902832,
+        "coord_rmsd": 0.1851567029953003,
+        "distogram_max_abs": 6.354011535644531,
+        "iptm": 0.0014002025127410889,
+        "pae_max_abs": 5.509035110473633,
+        "plddt_max_abs": 0.004836082458496094,
+        "ptm": 0.00035306811332702637
+      },
+      "deterministic": false,
+      "fixture": "flavoprotein",
+      "num_loops": 1,
+      "num_sampling_steps": 8,
+      "repeat": {
+        "atom_name_mismatches": 0.0,
+        "coord_max_abs": 0.42214012145996094,
+        "coord_rmsd": 0.09198208898305893,
+        "distogram_max_abs": 5.964202880859375,
+        "iptm": 0.0011775493621826172,
+        "pae_max_abs": 4.3678436279296875,
+        "plddt_max_abs": 0.007867634296417236,
+        "ptm": 9.444355964660645e-05
+      },
+      "schedule": "short",
+      "seconds_per_fold": [
+        12.62,
+        12.62,
+        12.61
+      ]
+    }
+  ],
+  "checkpoint": {
+    "config_sha256": "0235e742949fd70bef51ea398a1db4df07e7e45294f45a3f0b0e79d7eb226df2",
+    "repo": "biohub/ESMFold2.1",
+    "revision": "3d5aa4942daeadab5a45d5485193e59848a62100",
+    "versioning": "hub-snapshot"
+  },
+  "checkpoint_num_loops": 20,
+  "command": "measure_output_parity.py --json \"$OUTPUT_JSON\"",
+  "cublas_workspace_config": ":4096:8",
+  "cuda": "13.2",
+  "device": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+  "esmfold2_atomworks_commit": "1d3db53964fffd5998447286c05c10755fab0d9a",
+  "esmfold2_atomworks_dirty": [],
+  "provenance": {
+    "esmfold2.ccd": {
+      "config_sha256": "72054c1af92f432ac2d8e0628ba08b377d04c6a8679b5128b798dbc7f644ddc8",
+      "file": "ccd.pkl",
+      "repo": "biohub/ESMFold2",
+      "revision": "69869f737beffec5294845ede23db5fc0b4f509e",
+      "versioning": "hub-snapshot"
+    },
+    "esmfold2.checkpoint.config_sha256": "0235e742949fd70bef51ea398a1db4df07e7e45294f45a3f0b0e79d7eb226df2",
+    "esmfold2.checkpoint.repo": "biohub/ESMFold2.1",
+    "esmfold2.checkpoint.revision": "3d5aa4942daeadab5a45d5485193e59848a62100",
+    "esmfold2.checkpoint.versioning": "hub-snapshot",
+    "esmfold2.chunk_size": "64",
+    "esmfold2.config_type": "release",
+    "esmfold2.device": "cuda:0",
+    "esmfold2.device_name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+    "esmfold2.esmc": "bundled",
+    "esmfold2.esmc_precision": "bf16",
+    "esmfold2.kernel_backend": "None",
+    "esmfold2.memory_mode": "None",
+    "esmfold2.torch": "2.14.0+cu132",
+    "esmfold2.torch_cuda": "13.2",
+    "esmfold2.weights_resolved": {
+      "config_sha256": "0235e742949fd70bef51ea398a1db4df07e7e45294f45a3f0b0e79d7eb226df2",
+      "repo": "biohub/ESMFold2.1",
+      "revision": "3d5aa4942daeadab5a45d5485193e59848a62100",
+      "versioning": "hub-snapshot"
+    }
+  },
+  "python": "3.14.11",
+  "seed": 0,
+  "torch": "2.14.0+cu132",
+  "upstream_lock": {
+    "atomworks": {
+      "commit": "d922a471381dd0f8bccaf78c384a6b56b6f8e391",
+      "note": "installed as a package (atomworks[ml]==3.1.0 in uv.lock, with biotite 2.0.0); commit is what the v3.1.0 tag points at",
+      "repo": "https://github.com/RosettaCommons/atomworks",
+      "version": "3.1.0"
+    },
+    "esm": {
+      "commit": "0e49787c701f63416d39b0007a2ee4269e740620",
+      "note": "source checkout on PYTHONPATH to use AtomWorks 3.1 with biotite 2",
+      "repo": "https://github.com/Biohub/esm",
+      "version": "3.5.1"
+    },
+    "foundry": {
+      "commit": "e9b7f0f763a792583631a6f1d83906964cda4ae7",
+      "note": "v0.2.0 + 28 commits, the last production commit before Foundry 1.0 (fbb4dc3); not on PyPI",
+      "repo": "https://github.com/RosettaCommons/foundry",
+      "version": "0.2.1.dev28"
+    }
+  }
+}

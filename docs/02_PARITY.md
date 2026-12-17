@@ -151,20 +151,24 @@ a difference in one the model reads always fails it.
 
 ## Output parity
 
-The GPU suite checks the default checkpoint against frozen native inputs.
-It first compares two seeded native runs under deterministic kernels and a
-fixed cuBLAS workspace. The adapted run must then match the native coordinates
-and confidence values exactly. A separate test measures variation with
-deterministic algorithms off.
+**ESMFold2.1 matched exactly in all seven deterministic comparisons** on one
+RTX PRO 6000 Blackwell Max-Q. The [42 recorded folds](../reproducibility/output_parity.json)
+cover all five fixtures at 1 loop and 8 sampling steps, plus lysozyme and
+haemoglobin at the checkpoint default of 20 loops and 100 steps.
 
-```bash
-mkdir -p runs
-sbatch --partition=<gpu-partition> scripts/parity_gpu.sbatch
-```
+For each schedule and execution mode, the [measurement script](../scripts/measure_output_parity.py)
+compares two native runs (`repeat`) and the first native run with the adapted
+run (`cross`). Both modes use seed 0 and `CUBLAS_WORKSPACE_CONFIG=:4096:8`.
 
-[The measurement script](../scripts/measure_output_parity.py) records the
-checkpoint revision, execution settings and results for each schedule.
-ESMFold2.1 GPU output parity remains unverified.
+| PyTorch deterministic algorithms | Max coordinate difference, repeat | Max coordinate difference, cross |
+|---|---:|---:|
+| On | 0 Å | 0 Å |
+| Off | 0.422 Å | 1.219 Å |
+
+These are the largest absolute differences across coordinate components.
+With deterministic algorithms on, atom names, pLDDT, PAE, pTM, ipTM where
+available, and distograms also matched exactly. With them off, even repeated
+native inputs varied. Only deterministic runs gate parity.
 
 ## What parity does *not* cover
 

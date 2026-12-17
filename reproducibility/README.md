@@ -57,5 +57,16 @@ the locked revision in `$EF_MODELS/ESMFold2.1/`. The backbone is bundled.
 The lock records reference files. Normal loading follows
 [checkpoint selection](../docs/04_ENVIRONMENT.md#checkpoint-selection).
 
-[Output parity](../docs/02_PARITY.md#output-parity) is measured separately
-for each checkpoint and execution environment.
+## GPU records
+
+[Output parity](output_parity.json) covers ESMFold2.1 in the
+[measured environment](../docs/02_PARITY.md#output-parity).
+The optional [Foundry smoke test](training_smoke.json) uses ESMFold2-Experimental.
+
+```bash
+mkdir -p runs
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+python scripts/measure_output_parity.py --json runs/output_parity.json
+python scripts/smoke_training_step.py --structure tests/data/structures/1a8o.cif \
+    --json runs/training_smoke.json
+```

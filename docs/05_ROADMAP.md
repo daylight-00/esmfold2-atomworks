@@ -9,7 +9,8 @@ upstream, and what remains; it is not a research plan.
 
 - **AtomWorks → ESMFold2 adapter**, with exact feature parity against frozen
   reference inputs ([02_PARITY.md](02_PARITY.md)).
-- **ESMFold2.1** selected by default, with CPU feature checks against esm 3.5.1.
+- **ESMFold2.1** selected by default, with [exact GPU output parity](02_PARITY.md#output-parity)
+  under deterministic execution on the reference system.
 - **Inference**: engine, CLI, configs, AtomWorks round trip — atoms, names,
   chains and bonds ([01](01_ADAPTER.md), "The bond list of the returned
   structure").
@@ -18,7 +19,9 @@ upstream, and what remains; it is not a research plan.
 - **Nucleic acid and SMILES branches** covered.
 - **The packaged engine config** composes from an installed wheel (checked in CI).
 - **Optional Foundry integration** tested on CPU with a small stand-in network
-  through accumulation, validation, checkpoint restoration and resume.
+  through accumulation, validation, checkpoint restoration and resume. The
+  [GPU smoke test](../reproducibility/training_smoke.json) exercises the
+  trainer with ESMFold2-Experimental.
 - **Declared chain kinds**, verified against `chain_type`, `is_polymer` and the CCD
   (`chain_kinds=`); a chain that holds more than one molecule is refused
   ([01](01_ADAPTER.md)).
@@ -29,8 +32,8 @@ upstream, and what remains; it is not a research plan.
   `fold(lm_hidden_states=)`); a fold with no LM prior is refused
   ([03](03_MODEL.md)).
 - **Provenance**: a record per fold call (`fold(record=)`) and the model's by revision
-  (`provenance()`); the checkpoint, ESMC backbone and CCD pinned by digest in
-  `reproducibility/ARTIFACTS.lock`.
+  (`provenance()`). [ARTIFACTS.lock](../reproducibility/ARTIFACTS.lock) pins
+  the checkpoint with its bundled ESMC backbone and the shared CCD.
 - **Metrics**: the scalar sources as a read-only table (`SCALAR_METRIC_SOURCES`), and
   the two pLDDT axes by name (`plddt_per_token`, `plddt_per_residue`).
 - **AtomWorks' own MSA loader**, `LoadPolymerMSAs`, wired in with
@@ -39,9 +42,6 @@ upstream, and what remains; it is not a research plan.
   finds for a different protein is refused ([02](02_PARITY.md)).
 
 ## Ongoing validation
-
-**ESMFold2.1 output parity.** Verify the [GPU comparison](02_PARITY.md#output-parity)
-with the bundled checkpoint in `reproducibility/ARTIFACTS.lock`.
 
 **Corpus coverage.** `esmfold2-atomworks parity <dir>/*.cif` over a larger set,
 to enumerate the chain types and ligands the adapter cannot yet express. The

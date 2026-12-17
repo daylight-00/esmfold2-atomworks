@@ -3,7 +3,7 @@
 
 [esmfold2]
 repo = biohub/ESMFold2.1
-revision = af73f4eb996c88c0ffdfab1e20a7e7488fc53ec2
+revision = 3d5aa4942daeadab5a45d5485193e59848a62100
 layout = bundled
 config.json = git-sha1:57fdee6abd0b902bef410f4566d3537fd3c6d41c
 model.safetensors.index.json = git-sha1:8dbe0f5cad6fb060f83a1b441a323b3940fd5ac6
@@ -16,5 +16,5 @@ model-00006-of-00006.safetensors = 90015eb13bbeab54237b18d6748dbd47f4bfd108fdf45
 
 [ccd]
 repo = biohub/ESMFold2
-revision = e1e189d0f5fb70c2693da2332eca4443c0ccccd6
+revision = 69869f737beffec5294845ede23db5fc0b4f509e
 ccd.pkl = 9ff44b1927c6b9198e38ffe0928706827a09a350c15530beeeabebfa88038fc5

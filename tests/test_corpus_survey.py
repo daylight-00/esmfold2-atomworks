@@ -1,7 +1,7 @@
 """The corpus survey, pinned per AtomWorks test file.
 
-Each file reproduces or is refused with a named error on a named chain; an
-unclassified file fails, so a new AtomWorks revision shows up here.
+Each file reproduces, fails parsing or raises a specific adapter error.
+An unclassified file fails the survey.
 """
 
 from __future__ import annotations
@@ -22,10 +22,25 @@ EXPECTED: dict[str, tuple[str, str] | None] = {
     "io/8cjg_from_af3.cif": None,
     "io/UniRef50_A0A0S8JQ92_AF2_predicted.pdb": None,
     "io/example_conditional_generation_output.cif": None,
+    "io/interactions/1IZC_macrophomate_synthase_dimer.cif": None,
+    "io/interactions/7MKV_UstD_2_dimer.cif": None,
     "io/test_cif_loading_4q8n.cif.gz": None,
     "ml/af2_distillation/cif/7c/0b/UniRef50_A0A1H9L980.cif": None,
     "ml/af2_distillation/cif/ad/a2/UniRef50_A0A1Q4X5U9.cif": None,
     "ml/af2_distillation/cif/5c/75/UniRef50_UPI000A006E95.cif": None,
+    "experimental/protonation/protonated_lysine_mg_3bpc.pdb": (
+        "ValueError",
+        "Unresolved link valence at /4/MG/MG",
+    ),
+    "io/H_A.cif": ("KeyError", "'atom_site'"),
+    "io/interactions/PTE_enhanced_KCX.cif": (
+        "LigandIdentityError",
+        "chain 'Z' is labelled ['XDW']",
+    ),
+    "io/interactions/PTE_group1_theozyme.cif": (
+        "LigandIdentityError",
+        "chain 'Z' is labelled ['YYE']",
+    ),
     "io/9cox_with_unknown_ccd.cif": (
         "LigandIdentityError",
         "chain 'C' is labelled ['UNKNOWN_CCD']",

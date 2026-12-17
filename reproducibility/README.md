@@ -14,6 +14,7 @@ git -C ../esm checkout 0e49787c701f
 
 # Test structures for the full suite. The Python code comes from the package.
 git clone https://github.com/RosettaCommons/atomworks ../atomworks
+git -C ../atomworks checkout d922a471381d
 
 # Optional Foundry integration
 git clone https://github.com/RosettaCommons/foundry ../foundry

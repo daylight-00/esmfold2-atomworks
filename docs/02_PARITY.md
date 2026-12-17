@@ -17,69 +17,24 @@ structure:
 
 ## Corpus survey
 
-`esmfold2-atomworks parity -v` over every structure file under AtomWorks'
-`tests/data` (17 at the pinned revision):
+The [survey](../tests/test_corpus_survey.py) covers 23 structure and component
+files in the [AtomWorks 3.1.0 test data](https://github.com/RosettaCommons/atomworks/tree/d922a471381dd0f8bccaf78c384a6b56b6f8e391/tests/data).
+It checks consistency by reading sequences back from `chain_info`. The five
+fixtures above use independent reference inputs.
 
-```
-[ok ] 101m_arginine_nh1nh2_swapped.cif           all 29 tensors identical
-[ok ] 1a8o_modified.cif                          all 29 tensors identical
-[ok ] 1qfe.pdb                                   all 29 tensors identical
-[ok ] 2hhb.cif.gz                                all 29 tensors identical
-[ok ] 6lyz.bcif                                  all 29 tensors identical
-[ok ] 7ubd_from_af3.cif                          all 29 tensors identical
-[ok ] 8cjg_from_af3.cif                          all 29 tensors identical
-[ok ] example_conditional_generation_output.cif  all 29 tensors identical
-[ok ] test_cif_loading_4q8n.cif.gz               all 29 tensors identical
-[ok ] UniRef50_A0A0S8JQ92_AF2_predicted.pdb      all 29 tensors identical
-[ok ] UniRef50_A0A1H9L980.cif                    all 29 tensors identical
-[ok ] UniRef50_A0A1Q4X5U9.cif                    all 29 tensors identical
-[ok ] UniRef50_UPI000A006E95.cif                 all 29 tensors identical
-[FAIL] 9cox_with_unknown_ccd.cif          LigandIdentityError: chain 'C' is labelled ['UNKNOWN_CCD']
-[FAIL] example_distillation_output.cif    LigandIdentityError: chain 'B' is labelled ['UNL']
-[FAIL] example_ncaa.cif                   LigandIdentityError: chain 'B' is labelled ['C:0']
-[FAIL] test_unl_ligand_with_bonds.cif     LigandIdentityError: chain 'A' is labelled ['UNL']
+| Outcome | Files | Detail |
+|---|---:|---|
+| All 29 tensors identical | 14 | Includes monomers, assemblies, metals, cofactors and covalent links |
+| Adapter rejected the ligand identity | 6 | Unknown CCD identifiers or unresolved placeholders, including `UNL` |
+| AtomWorks rejected the input | 3 | Unresolved Mg valence, a component file without `atom_site`, and an invalid atom name |
 
-feature parity: 13/17 structures reproduce
-```
-
-The four failures are refusals by design:
-
-- `9cox_with_unknown_ccd` carries a residue named `UNKNOWN_CCD`, which is not in
-  the component dictionary, so it cannot be used as a CCD code and there is no
-  chemistry to fold. The adapter checks the name against the CCD and refuses it
-  by name, rather than letting it fail inside the featurizer with
-  `CCD component UNKNOWN_CCD not found`, which names neither the chain nor the
-  remedy.
-- `example_ncaa` carries a component named `C:0`, a placeholder rather than a CCD
-  code (AtomWorks names its own SMILES components `L:n`); the same check catches
-  it.
-- `example_distillation_output` and `test_unl_ligand_with_bonds` carry `UNL`
-  ligands, which D-004 refuses. Declaring one with a `LigandSpec` makes it
-  fold — `tests/` asserts exactly that round trip.
-
-That distinction is the reason the survey prints the exception rather than a
-count: a refusal and a bug look the same in a pass rate. For the same reason
-`tests/test_corpus_survey.py` pins each file's outcome — reproduces, or refused
-with the named error on the named chain — and fails on a corpus file it does not
-classify, so a new AtomWorks revision shows up as a test to update rather than
-a stale table.
-
-The survey is a self-consistency check, not an independent one: its reference
-side is the adapter's own input with the sequences re-read from `chain_info`
-(`parity/run.py`). It finds structures the adapter cannot process; it does not
-prove that the ones it can are right. That is what the gold fixtures above are
-for.
-
-Coverage in the thirteen that pass: PDB and mmCIF and binary CIF, monomer and
-multimer, AFDB-style predictions, cofactor/metal ligands (HEM, FAD, UV3, ZN,
-NBN), a covalently bound ligand on each of two chains (DHS on `1qfe`), a cyclic
-D-peptide given as one eight-component non-polymer chain (`7ubd`), and four
-selenomethionines (`1a8o`).
+The rejected `1a8o_modified.cif` contains an atom named `XYZ`. The independent
+1A8O fixture uses the [deposited structure](../tests/data/structures/1a8o.cif).
 
 Reproduce with:
 
 ```bash
-pytest tests/test_feature_parity.py -q      # CPU, no weights
+pytest tests/test_feature_parity.py tests/test_corpus_survey.py -q
 esmfold2-atomworks doctor                    # same check on 2hhb, plus the environment
 ```
 
